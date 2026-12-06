@@ -51,26 +51,26 @@ Caveats stated rather than hidden:
 
 ## Deliverables
 
-| #   | Deliverable                                                 | Where                                                               |
-| --- | ----------------------------------------------------------- | ------------------------------------------------------------------- |
-| 1   | Audit of the deployed site against the brief                | `docs/seo/round-12-audit.md`                                        |
-| 2   | Implementation matrix (correct / corrected / missing / N/A) | `docs/seo/round-12-audit.md` §1–§3                                  |
-| 3   | Summary                                                     | this file                                                           |
-| 4   | Keyword-to-page map (candidate terms, no invented volumes)  | `docs/seo/keyword-map.csv`, `keyword-map.md`                        |
-| 5   | Product-link validation                                     | `docs/seo/product-links.csv` + `scripts/validate-product-links.mjs` |
-| 6   | Structured data report                                      | `docs/seo/structured-data.md`                                       |
-| 7   | Multilingual report                                         | `docs/seo/multilingual.md`                                          |
-| 8   | GEO / AEO summary                                           | `docs/seo/geo-aeo.md`                                               |
-| 9   | Technical report                                            | `docs/seo/technical-seo-audit.md` (generated)                       |
-| 10  | Analytics status and proposal                               | `docs/seo/analytics.md`                                             |
-| 11  | Before/after performance                                    | `docs/seo/performance.md`                                           |
-| 12  | Test results                                                | §"Verification performed" above, plus CI                            |
-| 13  | Commit SHA                                                  | `8ea0b9e`                                                           |
-| 14  | Pull request                                                | PR #7 on the same branch                                            |
-| 15  | ZIP                                                         | `release/mariyas-in-seo-002-8ea0b9e.zip` (Drive link in chat)       |
-| 16  | Hostinger upload steps                                      | `release/DEPLOY-INSTRUCTIONS.md`                                    |
-| 17  | Backup and rollback                                         | `release/BACKUP-AND-ROLLBACK.md`                                    |
-| 18  | Unresolved items                                            | §"Open decisions" in `round-12-audit.md`                            |
+| #   | Deliverable                                                 | Where                                                                                                                               |
+| --- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Audit of the deployed site against the brief                | `docs/seo/round-12-audit.md`                                                                                                        |
+| 2   | Implementation matrix (correct / corrected / missing / N/A) | `docs/seo/round-12-audit.md` §1–§3                                                                                                  |
+| 3   | Summary                                                     | this file                                                                                                                           |
+| 4   | Keyword-to-page map (candidate terms, no invented volumes)  | `docs/seo/keyword-map.csv`, `keyword-map.md`                                                                                        |
+| 5   | Product-link validation                                     | `docs/seo/product-links.csv` + `scripts/validate-product-links.mjs`                                                                 |
+| 6   | Structured data report                                      | `docs/seo/structured-data.md`                                                                                                       |
+| 7   | Multilingual report                                         | `docs/seo/multilingual.md`                                                                                                          |
+| 8   | GEO / AEO summary                                           | `docs/seo/geo-aeo.md`                                                                                                               |
+| 9   | Technical report                                            | `docs/seo/technical-seo-audit.md` (generated)                                                                                       |
+| 10  | Analytics status and proposal                               | `docs/seo/analytics.md`                                                                                                             |
+| 11  | Before/after performance                                    | `docs/seo/performance.md`                                                                                                           |
+| 12  | Test results                                                | §"Verification performed" above, plus CI                                                                                            |
+| 13  | Commit SHA                                                  | `8ea0b9e`                                                                                                                           |
+| 14  | Pull request                                                | PR #8 (`arena/26aa6fa4-…` → `arena/4d569b3c-…`), 2 commits, MERGEABLE/CLEAN; CI run 47661729727 `static-site` pass 4m27s            |
+| 15  | ZIP                                                         | `release/mariyas-in-seo-002-8ea0b9e.zip` — 44,111,709 B, SHA-256 `7c4d9556…`, Drive id `1KcWMf49GEw3EPUICT_AdPTijRnG5C5wY` (public) |
+| 16  | Hostinger upload steps                                      | `release/DEPLOY-INSTRUCTIONS.md`                                                                                                    |
+| 17  | Backup and rollback                                         | `release/BACKUP-AND-ROLLBACK.md`                                                                                                    |
+| 18  | Unresolved items                                            | §"Open decisions" in `round-12-audit.md`                                                                                            |
 
 ## Unresolved, and why
 
