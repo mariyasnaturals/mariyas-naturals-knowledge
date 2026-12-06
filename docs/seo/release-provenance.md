@@ -22,12 +22,13 @@ so it changes if any byte of any built file changes.
 
 ## Results
 
-| Revision  | What it is                                    | Built files | `dist/` digest                                                     |
-| --------- | --------------------------------------------- | ----------- | ------------------------------------------------------------------ |
-| `172d31a` | SEO/AEO/GEO round: pillar, evidence templates | 909         | `ed9a3b914bad263c921f6dc56cccf4007016b02bf8966365337579ad5adc6919` |
-| `e1a2e05` | + test, lint and sitemap-parity fixes         | 909         | `ed9a3b914bad263c921f6dc56cccf4007016b02bf8966365337579ad5adc6919` |
-| `2541428` | + regenerated audit document                  | 909         | `ed9a3b914bad263c921f6dc56cccf4007016b02bf8966365337579ad5adc6919` |
-| `655b692` | five-language corrections (this round)        | 909         | `8daf117d5c20f6a5e79ed6bc18c61ec002a4831b5a8602e52b25bf7c7d51e338` |
+| Revision  | What it is                                                         | Built files | `dist/` digest                                                     |
+| --------- | ------------------------------------------------------------------ | ----------- | ------------------------------------------------------------------ |
+| `172d31a` | SEO/AEO/GEO round: pillar, evidence templates                      | 909         | `ed9a3b914bad263c921f6dc56cccf4007016b02bf8966365337579ad5adc6919` |
+| `e1a2e05` | + test, lint and sitemap-parity fixes                              | 909         | `ed9a3b914bad263c921f6dc56cccf4007016b02bf8966365337579ad5adc6919` |
+| `2541428` | + regenerated audit document                                       | 909         | `ed9a3b914bad263c921f6dc56cccf4007016b02bf8966365337579ad5adc6919` |
+| `655b692` | five-language corrections (round 11)                               | 909         | `8daf117d5c20f6a5e79ed6bc18c61ec002a4831b5a8602e52b25bf7c7d51e338` |
+| `8ea0b9e` | MN-SEO-002 (round 12): purchase links, offers, per-record metadata | 909         | `6fd7e9be125ccf31938c4439ed6bc26a632641f8076ea4b4c53e77f37c892c88` |
 
 Interpretation, which the digests confirm rather than assume:
 
@@ -59,3 +60,19 @@ The GitHub Pages preview branch `preview/bb9529b` at `fe66e12` carries the same
 `655b692` build as a _staging_ origin (`https://www.mariyasnaturals.cloud`,
 `noindex, nofollow`, banner `UNAPPROVED PREVIEW · commit 655b692`), which is a
 different build of the same source by design: different origin, different robots.
+
+## Round 12 artifacts
+
+Built from a clean `dist` at `8ea0b9e` with the production environment, then
+archived from inside `dist/` so the archive root is the web root.
+
+| Artifact                                    | Bytes      | SHA-256                                                            |
+| ------------------------------------------- | ---------- | ------------------------------------------------------------------ |
+| `release/mariyas-in-seo-002-8ea0b9e.zip`    | 44,111,709 | `7c4d9556390c5692f67f682862ef0cace1f6c1fd46ceffab2c372e22a6037343` |
+| `release/mariyas-in-seo-002-8ea0b9e.tar.gz` | 42,397,485 | `79057d75d2b2e7a4f7210e082e49667478c9bce7405b1cfdb0323732d0fb46db` |
+
+Payload: 909 files, identical `dist/` digest
+`6fd7e9be125ccf31938c4439ed6bc26a632641f8076ea4b4c53e77f37c892c88`.
+
+Deployment, verification and rollback: `release/DEPLOY-INSTRUCTIONS.md` and
+`release/BACKUP-AND-ROLLBACK.md`. Nothing was deployed.

@@ -25,6 +25,11 @@ google_drive/
 # GitHub Pages preview staging (built output, published to preview/* only).
 pages-preview/
 
+# Deployable archives are handed over out of band (Drive), never committed.
+release/*.zip
+release/*.tar.gz
+release/*.tar
+
 # Design references (competitor and third-party captures) are design intent only.
 # They are never site assets, so only the written intent is tracked.
 docs/reference/**/*.jpg
