@@ -1,0 +1,114 @@
+---
+/**
+ * Measurement, deliberately off until the owner supplies an ID.
+ *
+ * ## State today
+ * `mariyasnaturals.in` has no Google Analytics property and no GA4 Measurement
+ * ID that the owner has approved, and this site must not carry an invented one.
+ * Google Tag Manager on the `.com` store (`GTM-PKMJ49G9`) belongs to the store
+ * and is never loaded here.
+ *
+ * So this component ships a *disabled* configuration:
+ *
+ *   PUBLIC_ANALYTICS_MEASUREMENT_ID   unset (default) → no tag, no request.
+ *                                     e.g. `G-XXXXXXXXXX` → gtag.js loads.
+ *
+ * With no ID the component still records an event stream on the page's own
+ * `window.dataLayer` array. That is a local array with no network attached; it
+ * is there so an owner-approved tag manager can be attached later without
+ * touching a single template, and so the events can be inspected in devtools.
+ *
+ * ## Events (all non-personal; no names, addresses or phone numbers)
+ *   product_view          { product_id, product_store_id, product_sku? }
+ *   outbound_product_click{ product_id, product_store_id, product_sku?, link_url }
+ *   outbound_store_click  { link_url }              (shop root, category, promo)
+ *   whatsapp_click        { link_type: 'whatsapp' }
+ *   language_select       { target_language }
+ *   outbound_click        { link_url, link_host }   (any other off-site link)
+ *
+ * Every event also carries `page_language` and `page_path`.
+ *
+ * An outbound product click is a visit to the store, not a purchase. Nothing here
+ * observes, records or infers an order, a payment or a basket.
+ */
+const measurementId = import.meta.env.PUBLIC_ANALYTICS_MEASUREMENT_ID ?? '';
+const enabled = /^G-[A-Z0-9]{4,}$/.test(measurementId);
+---
+
+<script is:inline define:vars={{ measurementId, enabled }}>
+  (() => {
+    const dataLayer = (window.dataLayer = window.dataLayer || []);
+    // The store's own container is never loaded or reused here.
+    const state = { measurementId, enabled };
+    window.mariyasAnalytics = state;
+
+    if (enabled && measurementId) {
+      const tag = document.createElement('script');
+      tag.async = true;
+      tag.src =
+        'https://www.googletagmanager.com/gtag/js?id=' +
+        encodeURIComponent(measurementId);
+      document.head.appendChild(tag);
+      window.gtag = function () {
+        dataLayer.push(arguments);
+      };
+      window.gtag('js', new Date());
+      window.gtag('config', measurementId, { anonymize_ips: true });
+    }
+
+    const pageLanguage = document.documentElement.lang || 'en';
+    const pagePath = location.pathname;
+    const send = (event, params) => {
+      dataLayer.push({
+        event,
+        page_language: pageLanguage,
+        page_path: pagePath,
+        ...(params || {}),
+      });
+    };
+
+    // A product detail page view, from the URL rather than from a template.
+    if (/^\/(en|ml|hi|ta|kn)\/products\/[a-z0-9][a-z0-9-]*\/$/.test(pagePath)) {
+      send('product_view', { page_type: 'product' });
+    }
+
+    document.addEventListener(
+      'click',
+      (event) => {
+        const anchor = event.target.closest ? event.target.closest('a') : null;
+        if (!anchor) return;
+        const link = anchor.getAttribute('href') || '';
+        const host = anchor.hostname || '';
+
+        if (anchor.hasAttribute('data-outbound-product')) {
+          send('outbound_product_click', {
+            product_id: anchor.getAttribute('data-product-id') || '',
+            product_store_id:
+              anchor.getAttribute('data-product-store-id') || '',
+            product_sku: anchor.getAttribute('data-product-sku') || '',
+            link_url: link,
+          });
+          return;
+        }
+        if (anchor.hasAttribute('data-language-select')) {
+          send('language_select', {
+            target_language: anchor.getAttribute('hreflang') || '',
+          });
+          return;
+        }
+        if (anchor.hasAttribute('data-whatsapp')) {
+          send('whatsapp_click', { link_type: 'whatsapp' });
+          return;
+        }
+        if (anchor.hasAttribute('data-outbound-store')) {
+          send('outbound_store_click', { link_url: link });
+          return;
+        }
+        if (host && host !== location.hostname) {
+          send('outbound_click', { link_url: link, link_host: host });
+        }
+      },
+      { capture: true, passive: true },
+    );
+  })();
+</script>

@@ -280,15 +280,30 @@ function approvedPublic(root) {
 
 export function assertPreviewCommerce(config, destinations) {
   /**
-   * The static site is a discovery surface: it links out to the live store and
-   * never implements a cart, checkout or payment flow of its own.
+   * The static site is a discovery surface: it links *out* to the official store
+   * and never implements a cart, checkout or payment flow of its own.
+   *
+   * Linking is the point of the site, so the check is not "no links"; it is
+   * "every link leaves this origin and lands on a canonical store product page",
+   * plus the in-page scan below, which rejects an embedded form or card field.
    */
-  assert.equal(config.enabled, false, 'No purchase flow may be built in');
   assert.equal(
-    Object.keys(destinations).length,
-    0,
-    'No in-site purchase destinations are permitted',
+    config.baseUrl,
+    'https://www.mariyasnaturals.com',
+    'Purchases are completed on the official store and nowhere else',
   );
+  for (const [id, destination] of Object.entries(destinations ?? {})) {
+    assert.equal(
+      destination?.verified,
+      true,
+      `${id}: unverified purchase destination`,
+    );
+    assert.match(
+      String(destination?.url ?? ''),
+      /^https:\/\/www\.mariyasnaturals\.com\/product\/[a-z0-9][a-z0-9-]*\/$/,
+      `${id}: destination is not a canonical store product URL`,
+    );
+  }
 }
 
 export function previewInventory(

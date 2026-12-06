@@ -13,8 +13,11 @@ const mapping = {
     verified: true,
   },
 };
-test('all commerce verification gates must be explicitly enabled', () => {
-  assert.equal(commerceConfig.enabled, false);
+test('commerce is on, and every gate still has to pass on its own', () => {
+  // Purchases are completed on the official store. The switch is on because the
+  // per-product destinations are captured from the store itself (see
+  // src/data/product-links.ts); the gates below are what keeps a guess out.
+  assert.equal(commerceConfig.enabled, true);
   assert.deepEqual(commerceDestinations, {});
   assert.equal(resolvePurchaseUrl(product), undefined);
   assert.equal(resolvePurchaseUrl(product, config, {}), undefined);
@@ -34,6 +37,10 @@ test('all commerce verification gates must be explicitly enabled', () => {
   );
   assert.equal(
     resolvePurchaseUrl(product, config, mapping),
+    mapping.fixture.url,
+  );
+  assert.equal(
+    resolvePurchaseUrl({ ...product, verified: true }, config, mapping),
     mapping.fixture.url,
   );
 });

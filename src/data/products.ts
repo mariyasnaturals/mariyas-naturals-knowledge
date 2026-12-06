@@ -1,9 +1,14 @@
 import type { Locale } from '../i18n';
 import { dictionaries } from '../i18n';
-import { resolvePurchaseUrl } from '../config/commerce.mjs';
+import { commerceConfig, resolvePurchaseUrl } from '../config/commerce.mjs';
 import data from '../../catalogue/media-manifest.json';
 import { approvedImage } from './media';
 import { visibilityOf, type ProductVisibility } from './product-visibility';
+import {
+  storeDestinations,
+  storeOffer,
+  type StoreOffer,
+} from './product-links';
 import type {
   CatalogueSource,
   ProductCategory,
@@ -45,6 +50,30 @@ export interface Product {
   demonstration: boolean;
 }
 const manifest = data as ProductMediaManifest;
+/** The printed size token in a store name, e.g. `200 ml`, `1 ltr`, `100 g`. */
+const SIZE_TOKEN = /(\d+(?:\.\d+)?)\s*(?:ml|ltr|litres?|g|gm|kg|pcs)\b/i;
+const sizeToken = (name: string): string => name.match(SIZE_TOKEN)?.[0] ?? '';
+/**
+ * `{name}` / `{size}` / `{category}` substitution. A replacement function is
+ * used so a `$` in a product name can never be read as a replacement pattern.
+ */
+const fillTemplate = (
+  template: string,
+  name: string,
+  size: string,
+  category: string,
+): string => {
+  const filled = template
+    .replace('{name}', () => name)
+    .replace('{size}', () => size)
+    .replace('{category}', () => category);
+  // Search results cut around 165 characters. A long official name in a long
+  // script can overrun that even with a short template, so the second sentence
+  // is dropped rather than truncated mid-word.
+  if (filled.length <= 165) return filled;
+  const [first] = filled.split(/(?<=\.)\s+/);
+  return first.length <= 165 ? first : filled.slice(0, 164) + '…';
+};
 /**
  * Every record we hold: 85 listings, including the 26 the owner has asked us to
  * keep out of the public site for now. Nothing here is ever deleted; the list is
@@ -75,6 +104,7 @@ export const catalogueProducts: readonly Product[] = manifest.products.map(
     }));
     const sourceImages = record.mediaIds.map((id) => image(id));
     const storeProductId = record.sources[0]!.id;
+    const size = sizeToken(record.displayName);
     return {
       id: record.productId,
       storeProductId,
@@ -90,10 +120,19 @@ export const catalogueProducts: readonly Product[] = manifest.products.map(
         ta: record.displayName,
         kn: record.displayName,
       },
+      // Every listing gets its own sentence: the official name, the printed
+      // pack size and the range it belongs to. Fifty-nine pages sharing one
+      // sentence was a duplicate-content defect, and a page nobody can tell
+      // apart is a page nobody clicks.
       description: Object.fromEntries(
         Object.entries(dictionaries).map(([lang, t]) => [
           lang,
-          t.productDescription,
+          fillTemplate(
+            size ? t.productMeta : t.productMetaNoSize,
+            record.displayName,
+            size,
+            t.categories[record.category],
+          ),
         ]),
       ) as LocalizedText,
       images: {
@@ -107,7 +146,7 @@ export const catalogueProducts: readonly Product[] = manifest.products.map(
       sources: record.sources,
       missing: record.missing,
       verifiedOn: manifest.verifiedOn,
-      commerceEnabled: false,
+      commerceEnabled: Boolean(storeOffer(record.productId)),
       verified: true,
       demonstration: false,
     };
@@ -125,7 +164,10 @@ export const products: readonly Product[] = catalogueProducts.filter(
 );
 
 export const purchaseUrl = (product: Product): string | undefined =>
-  resolvePurchaseUrl(product);
+  resolvePurchaseUrl(product, commerceConfig, storeDestinations);
+/** The verified store record behind a product, when there is one. */
+export const offerFor = (product: Product): StoreOffer | undefined =>
+  storeOffer(product.id);
 export const productPath = (lang: Locale, product: Product) =>
   `/${lang}/products/${product.slug}/`;
 export const featuredProduct = products.find((p) => p.sources[0]?.id === 3008)!;

@@ -1,6 +1,6 @@
 ---
 import { site, absoluteUrl } from '../config/site';
-import { locales, type Locale } from '../i18n';
+import { dictionaries, locales, type Locale } from '../i18n';
 import { currentStoreOrigin } from '../config/media-policy.mjs';
 import { social as socialProfiles } from '../data/site-contact';
 import brandAssets from '../data/brand-assets.json';
@@ -31,6 +31,13 @@ const {
   breadcrumbs = [],
   robots,
 } = Astro.props;
+/**
+ * The brand suffix speaks the page's own language. A title that ended in
+ * "Mariyas Naturals" on all five locales gave the Tamil, Kannada, Malayalam and
+ * Hindi product pages byte-identical <title> tags; the brand's own endonym is
+ * both accurate and distinct.
+ */
+const brandSuffix = dictionaries[lang]?.brandSuffix ?? 'Mariyas Naturals';
 const suffix = path.startsWith(`/${lang}/`) ? path.slice(lang.length + 2) : '';
 const canonical = absoluteUrl(canonicalPath ?? path);
 const ogLocale = {
@@ -88,7 +95,7 @@ const structuredData = {
       '@type': 'WebPage',
       '@id': `${canonical}#webpage`,
       url: canonical,
-      name: title,
+      name: `${title} | ${brandSuffix}`,
       description,
       inLanguage: lang,
       isPartOf: { '@id': `${site.url}/#website` },
@@ -129,7 +136,7 @@ const structuredData = {
   name="viewport"
   content="width=device-width, initial-scale=1, viewport-fit=cover"
 />
-<title>{title} | Mariyas Naturals</title>
+<title>{title} | {brandSuffix}</title>
 <meta name="description" content={description} />
 <meta
   name="robots"
@@ -150,7 +157,7 @@ const structuredData = {
 />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Mariyas Naturals" />
-<meta property="og:title" content={`${title} | Mariyas Naturals`} />
+<meta property="og:title" content={`${title} | ${brandSuffix}`} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
 <meta property="og:image" content={absoluteUrl(social.src)} />
@@ -173,7 +180,7 @@ const structuredData = {
     />
   ))}
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content={`${title} | Mariyas Naturals`} />
+<meta name="twitter:title" content={`${title} | ${brandSuffix}`} />
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={absoluteUrl(social.src)} />
 <meta name="twitter:image:alt" content={social.alt} />

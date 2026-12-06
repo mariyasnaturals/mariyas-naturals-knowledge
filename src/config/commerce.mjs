@@ -2,7 +2,11 @@
 // Never construct product URLs from temporary WordPress slugs.
 export const commerceConfig = Object.freeze({
   baseUrl: 'https://www.mariyasnaturals.com',
-  enabled: false,
+  // Purchases are completed on the official store and nowhere else. The flag is
+  // on because the destinations below are derived from captured store records
+  // (see src/data/product-links.ts), not typed by hand; a record without a
+  // canonical destination still renders the unavailable state.
+  enabled: true,
 });
 /** @type {Readonly<Record<string, { url: string; verified: boolean }>>} */
 export const commerceDestinations = Object.freeze({});

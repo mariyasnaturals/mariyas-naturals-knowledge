@@ -1,6 +1,7 @@
 ---
 import SEOHead from '../components/SEOHead.astro';
 import CareAssistant from '../components/CareAssistant.astro';
+import Analytics from '../components/Analytics.astro';
 import '../styles/global.css';
 import '../styles/premium.css';
 import '../styles/fonts.css';
@@ -51,5 +52,6 @@ const preloadFonts = fontManifest.filter((font) => font.subset === subset);
   <body>
     <slot />
     <CareAssistant lang={Astro.props.lang} />
+    <Analytics />
   </body>
 </html>

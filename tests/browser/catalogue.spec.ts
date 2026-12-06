@@ -279,8 +279,23 @@ test('legacy product image URLs are no longer served and metadata matches the de
       node.mainEntity?.['@type'] === 'Product',
   )?.mainEntity;
   if (product) {
-    // Product markup may only exist with verified data and never fake offers.
-    expect(product.offers).toBeUndefined();
+    // Product markup carries one offer, and that offer is the captured store
+    // listing with the store's own price — never an invented figure, never a
+    // purchase flow on this origin.
+    const offers = product.offers;
+    expect(offers['@type']).toBe('Offer');
+    expect(offers.url).toBe(
+      'https://www.mariyasnaturals.com/product/mariyas-herbal-hair-care-oil-200-ml/',
+    );
+    expect(offers.priceCurrency).toBe('INR');
+    expect(offers.price).toBe('540.00');
+    expect(offers.seller.url).toBe('https://www.mariyasnaturals.com/');
+    // The number in the markup is printed on the page, with the date it was read.
+    await expect(page.locator('.purchase-price')).toContainText('₹540');
+    await expect(page.locator('.purchase-price time')).toHaveAttribute(
+      'datetime',
+      /^\d{4}-\d{2}-\d{2}$/,
+    );
     for (const value of [product.image].flat())
       expect(value).toContain('/images/products/');
   }

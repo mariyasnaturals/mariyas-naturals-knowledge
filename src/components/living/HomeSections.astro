@@ -60,7 +60,12 @@ const portrait = featuredProduct.images.main!;
         </div>
       </dl>
       <p class="lg-story__actions">
-        <a class="lg-btn" href={storeLinks.shop} rel="noopener">
+        <a
+          class="lg-btn"
+          href={storeLinks.shop}
+          rel="noopener"
+          data-outbound-store
+        >
           {t.shopProducts}
           <span aria-hidden="true">
             <ArrowIcon />

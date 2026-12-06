@@ -7,10 +7,12 @@ import { productSchema, socialImage } from '../../../data/seo';
 import {
   products,
   purchaseUrl,
+  offerFor,
   hairOilEditions,
   productPath,
   type Product,
 } from '../../../data/products';
+import { formatStorePrice } from '../../../data/product-links';
 import { locales, dictionaries, type Locale } from '../../../i18n';
 export function getStaticPaths() {
   return locales.flatMap((lang) =>
@@ -27,6 +29,20 @@ const { product } = Astro.props;
 const lang = Astro.params.lang as Locale;
 const t = dictionaries[lang];
 const buyUrl = purchaseUrl(product);
+const offer = offerFor(product);
+/**
+ * The price below is the store's own figure, captured on `verifiedOn`. It is
+ * printed with the date it was read so the page can never read as a live quote,
+ * and it is the same number the Product structured data offers.
+ */
+const recordedOn = offer
+  ? new Intl.DateTimeFormat(lang, {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(`${offer.verifiedOn}T00:00:00Z`))
+  : '';
 ---
 
 <EditorialLayout
@@ -38,7 +54,9 @@ const buyUrl = purchaseUrl(product);
     // A shampoo page says "Hair care", a baby-oil page says "Baby care": the
     // eyebrow names the section the page is actually in, in the reader's script.
     eyebrow: t.categories[product.category],
-    description: `${product.name[lang]} · ${product.description[lang]}`,
+    // The name is already in the title; the description spends its characters
+    // on what is in the pack and how to buy it.
+    description: product.description[lang],
     sources: [],
     reviewed: true,
     pageSchema: productSchema(product, lang),
@@ -99,13 +117,46 @@ const buyUrl = purchaseUrl(product);
           </ul>
         </section>
       )}
-      {buyUrl ? (
-        <a class="button" href={buyUrl}>
-          {t.buy}
-        </a>
+      {buyUrl && offer ? (
+        <div class="purchase">
+          <a
+            class="button"
+            href={buyUrl}
+            rel="noopener"
+            data-outbound-product
+            data-product-id={product.id}
+            data-product-store-id={String(offer.storeProductId)}
+            data-product-sku={offer.sku}
+            data-product-lang={lang}
+          >
+            {t.buy}
+          </a>
+          <p class="purchase-price">
+            <strong>{formatStorePrice(offer)}</strong>{' '}
+            <span>
+              · {t.priceAsOf}{' '}
+              <time datetime={offer.verifiedOn}>{recordedOn}</time>
+              {' · '}
+              {offer.inStock ? t.inStockOn : t.outOfStockOn}
+            </span>
+          </p>
+          <p class="purchase-note">{t.priceNote}</p>
+        </div>
       ) : (
-        <p class="commerce-status">{t.commercePending}</p>
+        <p class="commerce-status">{t.commerceUnavailable}</p>
       )}
+      {offer && (
+        <section class="buy-steps" aria-labelledby="buy-steps-heading">
+          <h2 id="buy-steps-heading">{t.buyStepsHeading}</h2>
+          <ol>
+            <li>{t.buyStep1}</li>
+            <li>{t.buyStep2}</li>
+            <li>{t.buyStep3}</li>
+          </ol>
+          <p class="buy-note">{t.buyNote}</p>
+        </section>
+      )}
+
       <a class="text-link" href={`/${lang}/products/`}>
         {t.allProducts} <ArrowIcon />
       </a>
