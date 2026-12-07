@@ -1,6 +1,6 @@
 # Technical SEO audit — built by `scripts/validate-seo.mjs`
 
-Generated: 2026-12-07T14:54:03.721Z
+Generated: 2026-12-07T14:57:43.190Z
 Origin: `https://www.mariyasnaturals.cloud` · indexable: `false` · publication switches: `awards=true`, `certifications=true`
 
 ## Pages
