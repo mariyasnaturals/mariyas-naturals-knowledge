@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
@@ -110,7 +110,13 @@ test('every routed record resolves to a tagged URL, and its canonical stays clea
   assert.equal(referenceForSlug('some-unlisted-slug'), 'MN-IN');
 });
 
-test('the built pages tag every purchase CTA and no canonical URL', () => {
+test('the built pages tag every purchase CTA and no canonical URL', (t) => {
+  // Same ordering as above: `npm test` runs before the build in CI, so the
+  // built-output half is skipped there and proven by `test:seo`/`test:static`.
+  if (!existsSync(join(OUTPUT, 'en', 'products'))) {
+    t.skip('no build output yet — built-page checks run in test:seo');
+    return;
+  }
   const pages = walk(join(OUTPUT, 'en', 'products'));
   let links = 0;
   for (const page of pages.filter((file) => file.endsWith('.html'))) {
@@ -150,7 +156,14 @@ test('the built pages tag every purchase CTA and no canonical URL', () => {
   assert.ok(links > 0, 'no purchase links found in the built product pages');
 });
 
-test('the sitemap and robots file carry no attribution parameters', () => {
+test('the sitemap and robots file carry no attribution parameters', (t) => {
+  // `npm test` runs before the build in CI, where the sitemap does not exist
+  // yet; `npm run test:seo` asserts the same property against the built output
+  // and is a mandatory CI step after the build.
+  if (!existsSync(join(OUTPUT, 'sitemap-0.xml'))) {
+    t.skip('no build output yet — the built-sitemap check runs in test:seo');
+    return;
+  }
   const sitemap = readFileSync(join(OUTPUT, 'sitemap-0.xml'), 'utf8');
   assert.ok(!sitemap.includes('mn_source'));
   for (const match of sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)) {

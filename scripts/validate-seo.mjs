@@ -449,11 +449,20 @@ const sitemapPath = join(DIST, 'sitemap-0.xml');
 const sitemap = existsSync(sitemapPath)
   ? readFileSync(sitemapPath, 'utf8')
   : '';
-const sitemapRoutes = new Set(
-  [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) =>
-    match[1].replace(ORIGIN, ''),
-  ),
+const sitemapEntries = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+  (match) => match[1],
 );
+const sitemapRoutes = new Set(
+  sitemapEntries.map((url) => url.replace(ORIGIN, '')),
+);
+
+// A sitemap URL is a destination, never a transport. Attribution parameters
+// (MN-TRACK-001), campaign parameters and click ids all belong in the link a
+// customer clicks, not in the map crawlers read.
+for (const url of sitemapEntries) {
+  if (url.includes('?')) fail('sitemap', `carries a query string: ${url}`);
+  if (url.includes('#')) fail('sitemap', `carries a fragment: ${url}`);
+}
 
 for (const route of pageRoutes) {
   const page = parsed.get(route);
