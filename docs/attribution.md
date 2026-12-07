@@ -5,9 +5,10 @@ the delivery happen on `www.mariyasnaturals.com`. Nothing here observes an
 order: this document describes the **link** and the **event**, and stops at the
 edge of the store.
 
-Status: **implemented and tested in this release**, with one part deliberately
-not enabled — Google Analytics, which waits for an owner-approved `G-` ID (see
-`docs/ga4-and-search-console.md`).
+Status: **implemented and tested**. Since MN-TRACK-002 measurement is enabled
+too — GA4 property `564470913`, Measurement ID `G-1X77JJDQ9E`, consent-gated (see
+`docs/ga4-integration.md`). The store side remains a plan
+(`docs/woocommerce-developer-brief.md`).
 
 ## 1. What a purchase link carries
 
@@ -35,8 +36,18 @@ URL.
 
 - the product page's primary buy CTA and its in-page "current price" buttons;
 - the hair-oil pillar's two pack CTAs;
-- the home page's mobile offer tile;
+- the home page's mobile offer tile, its two edition buttons and its four
+  "Daily Care Spotlight" cards;
+- the Ritual Finder's "view product" buttons;
 - the care assistant's "open the listing" action.
+
+Verified on the built output: **707 purchase anchors** carry `mn_source=static_in`
+(the same anchor also carries the destination in `data-offer-href`, which is why a
+naive count of attributes reads higher). The only store product links that stay
+canonical are the **295 `data-source-reference` provenance links** on product
+pages, which record the exact captured URL that the catalogue manifest is compared
+against — they are evidence, not a purchase CTA, and `tests/attribution.test.mjs`
+asserts both halves of that rule.
 
 Everything else keeps the exact captured URL, untouched: the `Product` schema
 `offers` entry (which is now omitted entirely, see the pricing section of the
@@ -63,9 +74,10 @@ links and the internal documentation links.
 
 ## 2. Events
 
-With no measurement ID the events are pushed to the page's own
-`window.dataLayer` array — a local array with no network attached. With an
-approved ID they go to GA4 unchanged.
+With measurement enabled and consent given, each event is dispatched with
+`gtag('event', name, params)` and reaches GA4. In a build with no Measurement ID
+the same events are pushed to the page's own `window.dataLayer` array — a local
+array with no network attached — which is the staging and rollback behaviour.
 
 | Event                    | Fires on                                    | Fields                                                          |
 | ------------------------ | ------------------------------------------- | --------------------------------------------------------------- |

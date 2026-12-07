@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# Second build: the same site with measurement enabled, for the regression suite.
+dist-analytics/
 .astro/
 .env
 .env.*

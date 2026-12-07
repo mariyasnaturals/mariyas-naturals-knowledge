@@ -53,6 +53,8 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           CHROMIUM_PATH="$(node --input-type=module -e 'import {chromium} from "@playwright/test"; console.log(chromium.executablePath())')" npm run test:browser -- --reporter=list,html
+      - name: Validate the measurement integration
+        run: npm run test:analytics
       # A failing browser suite must be diagnosable from the run itself: the
       # HTML report names the assertion, and test-results/ holds the screenshots.
       - name: Upload browser report

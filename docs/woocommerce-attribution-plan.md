@@ -1,8 +1,16 @@
 # WooCommerce attribution — plan for the `.com` developer (MN-TRACK-001 §4)
 
 **Plan only. Nothing in this document has been applied to `mariyasnaturals.com`.**
-No WooCommerce, payment, checkout, Google Ads, Meta or GTM change was made in
-this round, and this document is not a request to make one without the owner.
+No WooCommerce, payment, checkout, Google Ads, Meta or GTM change was made, and
+this document is not a request to make one without the owner.
+
+> **Updated 2026-12-07.** The measurement configuration is now published, not
+> hypothetical: GA4 property `564470913` and Measurement ID `G-1X77JJDQ9E`, with
+> the cross-domain container `GTM-PSX2JPXX` Version 2 ("Mariyas IN-COM Cross-Domain
+> Tracking"). The copy-ready brief for the `.com` developer is
+> [`docs/woocommerce-developer-brief.md`](woocommerce-developer-brief.md); this
+> document remains the shorter rationale. Where the two differ, the brief is
+> current.
 
 The `.com` store already has a working Google Tag Manager container
 (`GTM-PKMJ49G9`) and its own analytics. The goal here is **one extra, additive
@@ -101,10 +109,11 @@ answer "what brought the visitor". Keep both:
   `mn_source`/`mn_ref` as **custom dimensions on the existing events**; do not
   add a second purchase event, and do not let the static site send one.
 - **Pageviews on `.in` and purchases on `.com` are different hosts under one
-  GA4 property.** This is why the cross-domain linker is configured on the
-  `.in` side (`docs/ga4-and-search-console.md`); the `.com` side must accept the
-  `_gl` linker parameter and keep the same property, or the two halves of the
-  journey stay in separate sessions.
+  GA4 property** (`564470913`, Measurement ID `G-1X77JJDQ9E`). The `.in` side now
+  configures the linker for all four published domains
+  (`docs/ga4-integration.md`); the `.com` side must accept the `_gl` linker
+  parameter and keep the same property, or the two halves of the journey stay in
+  separate sessions.
 
 ## 6. Test cases for the integration (run before it goes live)
 

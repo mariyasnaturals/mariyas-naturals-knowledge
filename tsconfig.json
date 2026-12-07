@@ -1,5 +1,10 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist", "botanical-review-site", "botanical-review-results"]
+  "exclude": [
+    "dist",
+    "dist-analytics",
+    "botanical-review-site",
+    "botanical-review-results"
+  ]
 }

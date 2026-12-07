@@ -16,6 +16,7 @@
 import ApprovedImage from '../ApprovedImage.astro';
 import { approvedImage } from '../../data/media';
 import { spotlightItems } from '../../data/spotlights';
+import { purchaseReference, tagPurchaseUrl } from '../../data/attribution';
 import { spotlights } from '../../data/living-copy';
 import { dict } from '../../i18n/living';
 import type { Locale } from '../../i18n';
@@ -97,7 +98,23 @@ const imageFor = (id?: string) =>
                 <div class="lg-spotlight__body">
                   <h3 lang="en">{item.name}</h3>
                   <p>{dict(item.line, lang)}</p>
-                  <a class="lg-link" href={item.href} rel="noopener">
+                  {/*
+                    A spotlight card is a purchasing link, so it carries the
+                    same attribution as every other purchase CTA (MN-TRACK-001)
+                    and is reported as an outbound product click.
+                  */}
+                  <a
+                    class="lg-link"
+                    href={tagPurchaseUrl(
+                      item.href,
+                      purchaseReference(item.storeProductId),
+                    )}
+                    rel="noopener"
+                    data-outbound-product
+                    data-product-id={`store-${item.storeProductId}`}
+                    data-product-store-id={String(item.storeProductId)}
+                    data-product-name={item.name}
+                  >
                     {copy.view}
                   </a>
                 </div>

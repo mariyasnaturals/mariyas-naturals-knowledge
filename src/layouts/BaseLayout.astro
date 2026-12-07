@@ -10,6 +10,7 @@ import '../styles/rebrand.css';
 import '../styles/discovery.css';
 import '../styles/living-gallery.css';
 import '../styles/care-assistant.css';
+import '../styles/consent.css';
 import fontManifest from '../data/font-manifest.json';
 import type { Locale } from '../i18n';
 interface Props {
@@ -52,6 +53,6 @@ const preloadFonts = fontManifest.filter((font) => font.subset === subset);
   <body>
     <slot />
     <CareAssistant lang={Astro.props.lang} />
-    <Analytics />
+    <Analytics lang={Astro.props.lang} />
   </body>
 </html>

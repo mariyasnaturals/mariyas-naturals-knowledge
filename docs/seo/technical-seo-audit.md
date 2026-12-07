@@ -1,31 +1,31 @@
 # Technical SEO audit — built by `scripts/validate-seo.mjs`
 
-Generated: 2026-12-07T13:53:41.867Z
+Generated: 2026-12-07T14:54:03.721Z
 Origin: `https://www.mariyasnaturals.cloud` · indexable: `false` · publication switches: `awards=true`, `certifications=true`
 
 ## Pages
 
 | Measure | Value |
 | --- | --- |
-| HTML pages | 351 |
-| Exactly one `<h1>` | 351 / 351 |
+| HTML pages | 356 |
+| Exactly one `<h1>` | 356 / 356 |
 | Pages with a skipped heading level | 0 |
-| Titles | median 44, longest 65 |
+| Titles | median 43, longest 65 |
 | Meta descriptions | median 132, shortest 72 |
 | Images | 1868, without `alt` 0 |
-| Internal links checked | 12768, unresolved 0 |
-| Sitemap URLs | 350 |
+| Internal links checked | 13284, unresolved 0 |
+| Sitemap URLs | 355 |
 
 ## Structured data (node occurrences)
 
 | Type | Count |
 | --- | --- |
-| `Organization` | 351 |
-| `WebSite` | 351 |
-| `BreadcrumbList` | 340 |
+| `Organization` | 356 |
+| `WebSite` | 356 |
+| `BreadcrumbList` | 345 |
 | `ItemPage` | 295 |
 | `CollectionPage` | 40 |
-| `WebPage` | 6 |
+| `WebPage` | 11 |
 | `FAQPage` | 5 |
 | `WebApplication` | 5 |
 

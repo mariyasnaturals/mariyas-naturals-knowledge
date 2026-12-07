@@ -212,3 +212,49 @@ test('no attribution value can carry personal data', () => {
     }
   }
 });
+
+test('every purchase surface in the built site is tagged', (t) => {
+  // `npm test` runs before the build in CI; the same property is enforced on the
+  // built output by test:seo and test:product-links there.
+  if (!existsSync(join(OUTPUT, 'en', 'index.html'))) {
+    t.skip('no build output yet — built-page checks run in test:seo');
+    return;
+  }
+  const pages = walk(OUTPUT).filter((file) => file.endsWith('.html'));
+  const untagged = [];
+  let tagged = 0;
+  let provenance = 0;
+  for (const page of pages) {
+    const html = readFileSync(page, 'utf8');
+    for (const match of html.matchAll(/<a\b[^>]*>/g)) {
+      const tag = match[0];
+      const href = /href="([^"]+)"/.exec(tag)?.[1]?.replaceAll('&amp;', '&');
+      if (
+        !href ||
+        !/^https:\/\/www\.mariyasnaturals\.com\/product\//.test(href)
+      )
+        continue;
+      if (tag.includes('data-source-reference')) {
+        // The provenance record stays exactly as captured; it is evidence, not
+        // a purchase CTA, and the manifest is compared against it.
+        provenance += 1;
+        if (/mn_source=|mn_ref=/.test(href))
+          untagged.push(`${page}: provenance link was tagged`);
+        continue;
+      }
+      if (/mn_source=static_in/.test(href)) tagged += 1;
+      else untagged.push(`${page}: ${href}`);
+    }
+  }
+  assert.deepEqual(untagged.slice(0, 5), []);
+  assert.equal(
+    untagged.length,
+    0,
+    `${untagged.length} untagged purchase links`,
+  );
+  // A guard against the scan silently matching nothing. (One anchor per page
+  // carries the destination twice — `data-offer-href` and `href` — so this
+  // counts anchors, not attributes.)
+  assert.ok(tagged > 500, `only ${tagged} tagged purchase links found`);
+  assert.ok(provenance > 200, `only ${provenance} provenance links found`);
+});

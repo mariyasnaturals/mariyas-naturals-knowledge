@@ -31,7 +31,11 @@
     "package:staging": "node scripts/package-staging.mjs",
     "package:pr-preview": "node scripts/package-pr-preview.mjs",
     "brand:assets": "node scripts/prepare-brand-assets.mjs && node scripts/build-og-image.mjs",
-    "media:og": "node scripts/build-og-image.mjs"
+    "media:og": "node scripts/build-og-image.mjs",
+    "build:analytics": "PUBLIC_ANALYTICS_MEASUREMENT_ID=G-1X77JJDQ9E PUBLIC_ANALYTICS_DEBUG=true ASTRO_OUT_DIR=dist-analytics npm run build",
+    "build:production": "SITE_ENV=production SITE_URL=https://mariyasnaturals.in ALLOW_INDEXING=true PUBLIC_ANALYTICS_MEASUREMENT_ID=G-1X77JJDQ9E npm run build",
+    "serve:static": "node scripts/serve-static.mjs",
+    "test:analytics": "node scripts/validate-analytics.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.4",

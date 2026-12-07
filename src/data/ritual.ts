@@ -15,6 +15,7 @@
  */
 
 import { isPubliclyVisible } from './product-visibility';
+import { purchaseReference, tagPurchaseUrl } from './attribution';
 import type { Locale } from '../i18n';
 import type { Localized } from './living-copy';
 
@@ -767,9 +768,22 @@ const ritualCandidates: readonly RitualProduct[] = [
  * visible. A hidden-pending-photo product is never recommended, linked or
  * counted.
  */
-export const ritualProducts: readonly RitualProduct[] = ritualCandidates.filter(
-  (product) => isPubliclyVisible(product.storeProductId),
-);
+export const ritualProducts: readonly RitualProduct[] = ritualCandidates
+  .filter((product) => isPubliclyVisible(product.storeProductId))
+  /*
+   * Every one of these permalinks is only ever rendered as a "view product"
+   * button in the finder's results, i.e. as a purchase link, so it carries the
+   * site's attribution (MN-TRACK-001) exactly like the product pages do. The
+   * canonical permalink stays on the candidate record above, which is what the
+   * link validators compare against.
+   */
+  .map((product) => ({
+    ...product,
+    href: tagPurchaseUrl(
+      product.href,
+      purchaseReference(product.storeProductId),
+    ),
+  }));
 
 /** Shown when the answers cannot support a real match. Never fabricated. */
 export const fallbackProductIds = ['mn-89552', 'mn-19187'] as const;

@@ -1,88 +1,58 @@
-# GA4 and Search Console — what exists, what is enabled, what is blocked
+# GA4 and Search Console — current state
 
-## 1. GA4 property 564470913 ("Mariyas Naturals - New website")
+This page is the short version. The integration itself — consent model, event
+inventory, reporting configuration, verification steps and rollback — is
+[`docs/ga4-integration.md`](ga4-integration.md).
 
-The property exists and is owned by the owner. **No `G-` Measurement ID has been
-supplied or approved**, and one was deliberately not invented. `Analytics.astro`
-therefore ships disabled:
+## 1. GA4 — published and integrated, consent-gated
 
-```
-measurementId = ""        →  enabled = false  →  no tag, no request
-window.mariyasAnalytics = { measurementId: "", enabled: false }
-```
+| Item                        | Value                                                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Account / property / stream | 303609122 / **564470913** / 16351726550                                                                                              |
+| Measurement ID              | **`G-1X77JJDQ9E`**                                                                                                                   |
+| GTM container               | `GTM-PSX2JPXX` Version 2 "Mariyas IN-COM Cross-Domain Tracking" (published 2026-12-07 19:24 IST) — **not loaded by the static site** |
+| Cross-domain domains        | `mariyasnaturals.in`, `www.mariyasnaturals.in`, `mariyasnaturals.com`, `www.mariyasnaturals.com`                                     |
 
-`tests/browser/analytics.spec.ts` asserts that no request to
-`googletagmanager.com` is made while the site is in this state.
+- The static site loads `gtag.js` directly with that ID, **only after the visitor
+  consents**. Before consent no tag is requested and no analytics cookie exists.
+- Release builds set the ID through `PUBLIC_ANALYTICS_MEASUREMENT_ID`
+  (`npm run build:production`); an unset value, which is what CI and staging use,
+  builds a site with no measurement at all.
+- Nothing was created in GA4 or GTM from this repository. The property, the
+  stream and the container were published by the owner.
+- Google Ads (`GTM-PKMJ49G9`), the server container (`GTM-K3MJQL4T`), Google
+  Signals, enhanced conversions and user-provided data are untouched and unused.
 
-### What happens when an approved ID arrives
+### Before the owner signs off
 
-Nothing in a template has to change. Set one build variable:
+1. Read the privacy notice text in `src/data/privacy.ts` and the banner text in
+   `src/data/consent.ts` (both in five languages) and approve or correct them.
+2. Confirm the consent model: **no tag at all before a choice**, remembered in
+   `localStorage`, withdrawable from the footer.
+3. Decide the GA4 data-retention period, then check the notice still matches
+   ("the period configured in the property").
+4. Turn off enhanced-measurement _Outbound clicks_ and _Form interactions_ in the
+   data stream, so the custom events are the single source for those interactions
+   (`docs/ga4-integration.md` §6).
+5. If any of this is not approved, set `ACTIVATION.approved = false` in
+   `src/data/analytics-config.ts` and rebuild: no tag, no banner, no events.
 
-```
-PUBLIC_ANALYTICS_MEASUREMENT_ID=G-XXXXXXXXXX
-```
+## 2. Search Console — unchanged
 
-`Analytics.astro` validates it against `/^G-[A-Z0-9]{4,}$/`, loads `gtag.js`,
-keeps the store's own container (`GTM-PKMJ49G9`) out of this site, and starts
-forwarding the events documented in `docs/attribution.md`.
-
-### Conditions that must be met first
-
-1. **Owner approval of the ID** — a screenshot of the data stream in property
-   564470913 is enough; no credential needs to be shared with this repository.
-2. **Privacy review** — the site has no cookie banner today because it sets no
-   analytics cookie. Enabling GA4 introduces a cookie (`_ga`), so the privacy
-   page, a consent mechanism and the retention setting must be agreed before the
-   variable is set. Until then, the default stays off.
-3. **Cross-domain linker for the three hosts** — `mariyasnaturals.in`,
-   `www.mariyasnaturals.in` and `www.mariyasnaturals.com` must be listed in the
-   property's cross-domain configuration, and the `.in` site's linker config
-   must accept `.com` as a target. The code is already written
-   (`linker.domains`, `linker.acceptIncoming`); it only runs once an ID exists.
-4. **No GTM publishing.** The static site does not load a tag manager. A GA4 tag
-   inside the store's container would run on the store, not here.
-
-### What is deliberately not done
-
-- No GTM container change on the `.com` store.
-- No Google Ads conversion or remarketing tag.
-- No Meta Pixel.
-- No invented property ID, stream ID or measurement ID anywhere in the code,
-  tests or documentation.
-
-## 2. Search Console — `sc-domain:mariyasnaturals.in`
-
-Already verified **as Site Owner** by the owner through a domain property. This
-round did **not** create a property, change DNS, or touch the verification record.
-
-Verified in this repository:
-
-- no `google-site-verification` meta tag was removed (the site never had one —
-  the domain property is verified by DNS TXT, outside the repository);
-- no verification file is present in `public/` or `dist/`, so nothing can be
-  deleted by a deploy;
-- `robots.txt` in a production build permits crawling and names the sitemap:
-  `Sitemap: https://mariyasnaturals.in/sitemap-index.xml`.
+`sc-domain:mariyasnaturals.in` is verified as Site Owner by DNS TXT. Nothing in
+this round created a property, changed a record or added/removed a verification
+file; the site has no `google-site-verification` meta tag to lose.
 
 ### Post-upload checklist (owner, after the production deploy)
 
-1. Open Search Console → property `sc-domain:mariyasnaturals.in` → confirm
-   "Ownership verified".
-2. **Sitemaps** → submit `https://mariyasnaturals.in/sitemap-index.xml` (it is
-   already referenced in `robots.txt`, but submitting it explicitly gets the
-   first read going).
-3. **URL inspection** → request indexing for
-   - `https://mariyasnaturals.in/en/`
-   - `https://mariyasnaturals.in/ml/`
-   - `https://mariyasnaturals.in/en/hair-oil/`
-   - `https://mariyasnaturals.in/en/awards/`
-   - `https://mariyasnaturals.in/en/certifications/`
-   - one product page, e.g. `…/en/products/mariyas-hair-oil-200-ml/`
-4. Confirm the reported sitemap URL count is **350** and the indexed page count
-   grows towards **351** (the root `https://mariyasnaturals.in/` is intentionally
-   not in the sitemap — it is a redirect-style entry page, see
-   `docs/seo/technical-seo-audit.md`).
-5. Check **Page indexing → Not indexed** after a week for the usual suspects
-   (duplicate canonicals, soft 404s). Anything unexpected comes back to this
-   repository, not to a DNS change.
-6. Leave DNS alone: no record was added, removed or re-verified in this round.
+1. Confirm "Ownership verified" on the domain property.
+2. **Sitemaps** → submit `https://mariyasnaturals.in/sitemap-index.xml`.
+3. **URL inspection** → request indexing for `/en/`, `/ml/`, `/en/hair-oil/`,
+   `/en/awards/`, `/en/certifications/`, `/en/privacy/` and one product page.
+4. Expect **355** sitemap URLs for **356** built pages: the root
+   `https://mariyasnaturals.in/` is deliberately outside the sitemap (it
+   canonicalises to `/en/`), so the two numbers will never match, and that is by
+   design, not a defect.
+5. Check **Page indexing → Not indexed** after a week for duplicate canonicals or
+   soft 404s. Anything unexpected comes back to this repository.
+6. Leave DNS alone.
