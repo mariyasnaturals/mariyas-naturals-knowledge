@@ -162,9 +162,13 @@ test('all current derivatives decode without crop, retain hashes and exclude ret
 });
 
 test('the served image tree contains only approved derivatives', () => {
-  const expected = new Set(
-    media.flatMap((m) => m.derivatives.map((d) => d.localAssetPath)),
-  );
+  // Awards and certification derivatives are registered in their own manifest,
+  // which scripts/build-evidence-media.mjs writes with a hash per file.
+  const evidence = json('../src/data/evidence-assets.json');
+  const expected = new Set([
+    ...media.flatMap((m) => m.derivatives.map((d) => d.localAssetPath)),
+    ...evidence.items.flatMap((item) => item.variants.map((v) => v.path)),
+  ]);
   const actual = [];
   function walk(directory, prefix) {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {

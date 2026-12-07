@@ -1,6 +1,7 @@
 {
   "$comment": "Publication switches for evidence-gated routes. Read by astro.config.mjs (sitemap), by the pages themselves (robots + nav) and by scripts/validate-seo.mjs. Flip a switch only after the owner has supplied and approved the underlying evidence.",
-  "awards": false,
-  "certifications": false,
-  "reviewedOn": "2026-11-17"
+  "$note": "Both gates opened in round 13 (MN-SEO-003) after the owner-supplied awards photographs and all fourteen certificates were inspected, redacted where needed and recorded in src/data/evidence-media.json and src/data/evidence-assets.json.",
+  "awards": true,
+  "certifications": true,
+  "reviewedOn": "2026-11-18"
 }

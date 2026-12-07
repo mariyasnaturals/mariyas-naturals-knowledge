@@ -1,0 +1,520 @@
+---
+/**
+ * One accessible viewer for both pages: photographs and certificates.
+ *
+ * The page ships every item as ordinary markup (a link to the full-size WebP);
+ * this dialog only takes over once the reader activates one. Without
+ * JavaScript the same link opens the file, so nothing is locked behind script.
+ *
+ * Included: full-resolution srcset, zoom (buttons, wheel, pinch), pan, swipe,
+ * previous/next, Escape and arrow keys, a counter, the caption, and focus
+ * restored to the thumbnail that opened it.
+ */
+import type { Locale } from '../i18n';
+
+export interface ViewerLabels {
+  dialogLabel: string;
+  close: string;
+  prev: string;
+  next: string;
+  zoomIn: string;
+  zoomOut: string;
+  reset: string;
+  counter: string;
+  hint: string;
+}
+
+interface Props {
+  labels: ViewerLabels;
+  lang: Locale;
+}
+
+const { labels, lang } = Astro.props;
+---
+
+<dialog
+  class="evv"
+  id="evidence-viewer"
+  aria-label={labels.dialogLabel}
+  data-counter-template={labels.counter}
+  lang={lang}
+>
+  <div class="evv__bar">
+    <p class="evv__counter" data-evv-counter aria-live="polite"></p>
+    <div class="evv__tools">
+      <button
+        type="button"
+        class="evv__btn"
+        data-evv-zoom-out
+        aria-label={labels.zoomOut}
+      >
+        <span aria-hidden="true">−</span>
+      </button>
+      <button
+        type="button"
+        class="evv__btn"
+        data-evv-zoom-in
+        aria-label={labels.zoomIn}
+      >
+        <span aria-hidden="true">+</span>
+      </button>
+      <button
+        type="button"
+        class="evv__btn"
+        data-evv-reset
+        aria-label={labels.reset}
+      >
+        <span aria-hidden="true">⤢</span>
+      </button>
+      <button
+        type="button"
+        class="evv__btn evv__btn--close"
+        data-evv-close
+        aria-label={labels.close}
+      >
+        <span aria-hidden="true">✕</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="evv__stage" data-evv-stage>
+    <button
+      type="button"
+      class="evv__nav evv__nav--prev"
+      data-evv-prev
+      aria-label={labels.prev}
+    >
+      <span aria-hidden="true">‹</span>
+    </button>
+    <div class="evv__media" data-evv-media></div>
+    <button
+      type="button"
+      class="evv__nav evv__nav--next"
+      data-evv-next
+      aria-label={labels.next}
+    >
+      <span aria-hidden="true">›</span>
+    </button>
+  </div>
+
+  <div class="evv__foot">
+    <p class="evv__caption" data-evv-caption aria-live="polite"></p>
+    <p class="evv__hint" data-evv-hint>
+      {labels.hint}
+    </p>
+  </div>
+</dialog>
+
+<script>
+  interface ViewerItem {
+    src: string;
+    srcset: string;
+    caption: string;
+    width: number;
+    height: number;
+  }
+
+  const dialog = document.getElementById(
+    'evidence-viewer',
+  ) as HTMLDialogElement | null;
+  if (dialog) {
+    const stage = dialog.querySelector('[data-evv-stage]') as HTMLElement;
+    const media = dialog.querySelector('[data-evv-media]') as HTMLElement;
+    // The <img> is created here rather than shipped empty: an <img> without a
+    // src is an accessibility and validator problem, and the viewer is the only
+    // place that needs one.
+    const img = document.createElement('img');
+    img.className = 'evv__img';
+    img.decoding = 'async';
+    img.draggable = false;
+    media.append(img);
+    const counter = dialog.querySelector('[data-evv-counter]') as HTMLElement;
+    const captionEl = dialog.querySelector('[data-evv-caption]') as HTMLElement;
+    const counterTemplate =
+      dialog.getAttribute('data-counter-template') || '{index} / {total}';
+
+    let items: ViewerItem[] = [];
+    let index = 0;
+    let lastTrigger: HTMLElement | null = null;
+
+    /* ------------------------------------------------------------- state -- */
+    let scale = 1;
+    let tx = 0;
+    let ty = 0;
+    const MIN = 1;
+    const MAX = 6;
+
+    const apply = () => {
+      img.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+      img.style.cursor = scale > 1 ? 'grab' : 'zoom-in';
+    };
+
+    const clampPan = () => {
+      const rect = stage.getBoundingClientRect();
+      const overflowX = Math.max(0, (rect.width * (scale - 1)) / 2);
+      const overflowY = Math.max(0, (rect.height * (scale - 1)) / 2);
+      tx = Math.min(overflowX, Math.max(-overflowX, tx));
+      ty = Math.min(overflowY, Math.max(-overflowY, ty));
+    };
+
+    const reset = () => {
+      scale = 1;
+      tx = 0;
+      ty = 0;
+      apply();
+    };
+
+    const zoom = (factor: number, originX?: number, originY?: number) => {
+      const next = Math.min(MAX, Math.max(MIN, scale * factor));
+      if (next === scale) return;
+      if (originX !== undefined && originY !== undefined) {
+        const rect = stage.getBoundingClientRect();
+        const dx = originX - (rect.left + rect.width / 2);
+        const dy = originY - (rect.top + rect.height / 2);
+        const ratio = next / scale;
+        tx = (tx - dx) * ratio + dx;
+        ty = (ty - dy) * ratio + dy;
+      }
+      scale = next;
+      if (scale === 1) {
+        tx = 0;
+        ty = 0;
+      } else {
+        clampPan();
+      }
+      apply();
+    };
+
+    const show = (nextIndex: number) => {
+      if (!items.length) return;
+      index = (nextIndex + items.length) % items.length;
+      const item = items[index];
+      img.src = item.src;
+      img.srcset = item.srcset;
+      img.sizes = '100vw';
+      img.width = item.width;
+      img.height = item.height;
+      img.alt = item.caption;
+      captionEl.textContent = item.caption;
+      counter.textContent = counterTemplate
+        .replace('{index}', String(index + 1))
+        .replace('{total}', String(items.length));
+      reset();
+      dialog.classList.toggle('evv--single', items.length < 2);
+    };
+
+    /**
+     * One entry per document or photograph, not per trigger: a certificate card
+     * carries both a thumbnail link and an "Open document" link, and both open
+     * the same item.
+     */
+    const collect = (trigger: HTMLElement) => {
+      const nodes = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-viewer-open]'),
+      );
+      const seen = new Map<string, number>();
+      items = [];
+      let start = 0;
+      for (const node of nodes) {
+        const src = node.dataset.viewerSrc || '';
+        let position = seen.get(src);
+        if (position === undefined) {
+          position = items.length;
+          seen.set(src, position);
+          items.push({
+            src,
+            srcset: node.dataset.viewerSrcset || '',
+            caption: node.dataset.viewerCaption || '',
+            width: Number(node.dataset.viewerWidth || 0),
+            height: Number(node.dataset.viewerHeight || 0),
+          });
+        }
+        if (node === trigger) start = position;
+      }
+      return start;
+    };
+
+    const open = (trigger: HTMLElement) => {
+      lastTrigger = trigger;
+      const start = collect(trigger);
+      dialog.showModal();
+      document.documentElement.classList.add('evv-open');
+      show(start);
+      (dialog.querySelector('[data-evv-close]') as HTMLElement)?.focus();
+    };
+
+    const close = () => dialog.close();
+
+    /* ----------------------------------------------------------- binding -- */
+    document.addEventListener('click', (event) => {
+      const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+        '[data-viewer-open]',
+      );
+      if (!target) return;
+      event.preventDefault();
+      open(target);
+    });
+
+    dialog.addEventListener('close', () => {
+      document.documentElement.classList.remove('evv-open');
+      reset();
+      lastTrigger?.focus();
+    });
+
+    dialog.addEventListener('click', (event) => {
+      const target = event.target as HTMLElement;
+      if (target.closest('[data-evv-close]')) return close();
+      if (target.closest('[data-evv-prev]')) return show(index - 1);
+      if (target.closest('[data-evv-next]')) return show(index + 1);
+      if (target.closest('[data-evv-zoom-in]')) return zoom(1.5);
+      if (target.closest('[data-evv-zoom-out]')) return zoom(1 / 1.5);
+      if (target.closest('[data-evv-reset]')) return reset();
+      // Clicking the stage background closes; clicking the image does not.
+      if (target === stage) close();
+    });
+
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        show(index + 1);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        show(index - 1);
+      } else if (event.key === '+' || event.key === '=') {
+        event.preventDefault();
+        zoom(1.5);
+      } else if (event.key === '-') {
+        event.preventDefault();
+        zoom(1 / 1.5);
+      } else if (event.key === '0') {
+        event.preventDefault();
+        reset();
+      }
+    });
+
+    stage.addEventListener(
+      'wheel',
+      (event) => {
+        event.preventDefault();
+        zoom(event.deltaY < 0 ? 1.12 : 1 / 1.12, event.clientX, event.clientY);
+      },
+      { passive: false },
+    );
+
+    /* Pointer gestures: drag to pan, pinch to zoom, swipe when at 1x. */
+    const pointers = new Map<number, { x: number; y: number }>();
+    let startDistance = 0;
+    let startScale = 1;
+    let startX = 0;
+    let startY = 0;
+    let moved = false;
+
+    stage.addEventListener('pointerdown', (event) => {
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      stage.setPointerCapture(event.pointerId);
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        startDistance = Math.hypot(a.x - b.x, a.y - b.y);
+        startScale = scale;
+      } else {
+        startX = event.clientX;
+        startY = event.clientY;
+        moved = false;
+      }
+    });
+
+    stage.addEventListener('pointermove', (event) => {
+      if (!pointers.has(event.pointerId)) return;
+      const previous = pointers.get(event.pointerId)!;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size === 2) {
+        const [a, b] = [...pointers.values()];
+        const distance = Math.hypot(a.x - b.x, a.y - b.y);
+        if (startDistance > 0) {
+          const target = Math.min(
+            MAX,
+            Math.max(MIN, (startScale * distance) / startDistance),
+          );
+          zoom(target / scale);
+        }
+        return;
+      }
+      if (scale > 1) {
+        tx += event.clientX - previous.x;
+        ty += event.clientY - previous.y;
+        clampPan();
+        apply();
+        moved = true;
+      } else if (
+        Math.abs(event.clientX - startX) > 8 ||
+        Math.abs(event.clientY - startY) > 8
+      ) {
+        moved = true;
+      }
+    });
+
+    const endPointer = (event: PointerEvent) => {
+      pointers.delete(event.pointerId);
+      if (pointers.size === 0 && scale === 1 && moved) {
+        const dx = event.clientX - startX;
+        const dy = event.clientY - startY;
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+          show(dx < 0 ? index + 1 : index - 1);
+        }
+      }
+      if (pointers.size === 0) startDistance = 0;
+    };
+    stage.addEventListener('pointerup', endPointer);
+    stage.addEventListener('pointercancel', endPointer);
+    stage.addEventListener('pointerleave', endPointer);
+  }
+</script>
+
+<style>
+  :global(html.evv-open) {
+    overflow: hidden;
+  }
+
+  .evv {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #14140f;
+    color: #f7f3ea;
+    inset: 0;
+  }
+
+  .evv::backdrop {
+    background: rgba(14, 14, 10, 0.92);
+  }
+
+  .evv[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .evv__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .evv__counter {
+    margin: 0;
+    font-size: 0.85rem;
+    letter-spacing: 0.06em;
+    color: rgba(247, 243, 234, 0.75);
+  }
+
+  .evv__tools {
+    display: flex;
+    gap: 0.35rem;
+  }
+
+  .evv__btn,
+  .evv__nav {
+    appearance: none;
+    border: 1px solid rgba(247, 243, 234, 0.28);
+    background: rgba(247, 243, 234, 0.08);
+    color: inherit;
+    border-radius: 999px;
+    width: 2.75rem;
+    height: 2.75rem;
+    display: grid;
+    place-items: center;
+    font-size: 1.15rem;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .evv__btn:focus-visible,
+  .evv__nav:focus-visible {
+    outline: 3px solid #d8b978;
+    outline-offset: 2px;
+  }
+
+  .evv__stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    overflow: hidden;
+    touch-action: none;
+    background: #0f0f0b;
+  }
+
+  .evv__media {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .evv__img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    background: #fff;
+    transform-origin: center center;
+    transition: transform 60ms linear;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+
+  .evv__nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 2;
+    width: 3rem;
+    height: 3rem;
+    font-size: 1.6rem;
+  }
+
+  .evv__nav--prev {
+    left: 0.5rem;
+  }
+
+  .evv__nav--next {
+    right: 0.5rem;
+  }
+
+  .evv--single .evv__nav {
+    display: none;
+  }
+
+  .evv__foot {
+    padding: 0.6rem 1rem calc(0.7rem + env(safe-area-inset-bottom));
+    background: rgba(14, 14, 10, 0.96);
+  }
+
+  .evv__caption {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: #f7f3ea;
+  }
+
+  .evv__hint {
+    margin: 0.25rem 0 0;
+    font-size: 0.75rem;
+    color: rgba(247, 243, 234, 0.6);
+  }
+
+  @media (min-width: 900px) {
+    .evv__bar,
+    .evv__foot {
+      padding-inline: 1.5rem;
+    }
+  }
+</style>

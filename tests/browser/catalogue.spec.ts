@@ -357,23 +357,25 @@ test('the hair-oil pillar answers the question and sends buyers to the store', a
   expect(await axe(page)).toEqual([]);
 });
 
-test('the evidence routes exist, explain the process and stay out of search', async ({
+test('the evidence routes publish inspected evidence and follow deployment robots', async ({
   page,
 }) => {
-  for (const route of ['/en/awards/', '/en/certifications/']) {
+  for (const [route, card] of [
+    ['/en/awards/', '.ev-card'],
+    ['/en/certifications/', '.cert-card'],
+  ] as const) {
     const response = await page.goto(route);
     expect(response?.status()).toBe(200);
     await expect(page.locator('h1')).toHaveCount(1);
-    // Nothing is verified yet, so the page says so instead of inventing entries.
-    await expect(page.locator('.ev__pending')).toHaveCount(1);
-    await expect(page.locator('.ev__entry')).toHaveCount(0);
-    const robots =
-      process.env.EXPECT_INDEXABLE === 'true' ? 'noindex, follow' : null;
-    if (robots)
-      await expect(page.locator('meta[name=robots]')).toHaveAttribute(
-        'content',
-        robots,
-      );
+    // Round 13: the owner supplied the originals, so the pending panel is gone
+    // and the page carries the inspected set instead of an empty explanation.
+    await expect(page.locator('.ev__pending')).toHaveCount(0);
+    expect(await page.locator(card).count()).toBeGreaterThan(0);
+    // No per-route noindex override any more: the page follows the deployment.
+    await expect(page.locator('meta[name=robots]')).toHaveAttribute(
+      'content',
+      expectedRobots,
+    );
     expect(await axe(page)).toEqual([]);
   }
 });

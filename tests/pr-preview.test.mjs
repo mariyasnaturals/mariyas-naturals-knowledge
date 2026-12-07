@@ -87,7 +87,7 @@ function temporary(t) {
 function fixture(t) {
   const path = temporary(t);
   mkdirSync(resolve(path, 'src/data'), { recursive: true });
-  for (const name of ['brand-assets', 'brand-media'])
+  for (const name of ['brand-assets', 'brand-media', 'evidence-assets'])
     cpSync(
       resolve(root, `src/data/${name}.json`),
       resolve(path, `src/data/${name}.json`),

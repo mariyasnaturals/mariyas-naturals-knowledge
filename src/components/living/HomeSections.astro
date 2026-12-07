@@ -22,6 +22,7 @@ import VoicesSection from './VoicesSection.astro';
 import RitualCta from './RitualCta.astro';
 import { featuredProduct } from '../../data/products';
 import { storeLinks } from '../../data/store';
+import { evidenceCopy } from '../../data/evidence';
 import type { Dictionary, Locale } from '../../i18n';
 
 interface Props {
@@ -31,6 +32,7 @@ interface Props {
 
 const { t, lang } = Astro.props;
 const portrait = featuredProduct.images.main!;
+const evidenceNav = evidenceCopy[lang].nav;
 ---
 
 <RitualEditions lang={lang} />
@@ -73,6 +75,12 @@ const portrait = featuredProduct.images.main!;
         </a>
         <a class="lg-link" href={`/${lang}/products/`}>
           {t.catalogue}
+        </a>
+        <a class="lg-link" href={`/${lang}/awards/`}>
+          {evidenceNav.awards}
+        </a>
+        <a class="lg-link" href={`/${lang}/certifications/`}>
+          {evidenceNav.certifications}
         </a>
       </p>
     </div>

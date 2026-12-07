@@ -1,7 +1,7 @@
 # Technical SEO audit — built by `scripts/validate-seo.mjs`
 
-Generated: 2026-12-06T14:33:05.610Z
-Origin: `https://mariyasnaturals.in` · indexable: `true` · publication switches: `awards=false`, `certifications=false`
+Generated: 2026-12-07T11:15:51.759Z
+Origin: `https://www.mariyasnaturals.cloud` · indexable: `false` · publication switches: `awards=true`, `certifications=true`
 
 ## Pages
 
@@ -11,10 +11,10 @@ Origin: `https://mariyasnaturals.in` · indexable: `true` · publication switche
 | Exactly one `<h1>` | 351 / 351 |
 | Pages with a skipped heading level | 0 |
 | Titles | median 44, longest 65 |
-| Meta descriptions | median 131, shortest 72 |
-| Images | 1738, without `alt` 0 |
-| Internal links checked | 10450, unresolved 0 |
-| Sitemap URLs | 340 |
+| Meta descriptions | median 132, shortest 72 |
+| Images | 1868, without `alt` 0 |
+| Internal links checked | 12768, unresolved 0 |
+| Sitemap URLs | 350 |
 
 ## Structured data (node occurrences)
 
@@ -24,8 +24,8 @@ Origin: `https://mariyasnaturals.in` · indexable: `true` · publication switche
 | `WebSite` | 351 |
 | `BreadcrumbList` | 340 |
 | `ItemPage` | 295 |
-| `CollectionPage` | 30 |
-| `WebPage` | 16 |
+| `CollectionPage` | 40 |
+| `WebPage` | 6 |
 | `FAQPage` | 5 |
 | `WebApplication` | 5 |
 
@@ -34,8 +34,8 @@ Origin: `https://mariyasnaturals.in` · indexable: `true` · publication switche
 - 65 — `/ta/`
 - 64 — `/hi/`
 - 64 — `/ta/collections/skin-care/`
+- 63 — `/en/certifications/`
 - 63 — `/kn/`
-- 62 — `/en/`
 
 ## Shortest meta descriptions
 

@@ -1,69 +1,235 @@
 ---
 /**
- * /[lang]/awards/ — awards and recognitions.
+ * /[lang]/awards/ — awards, recognition and the moments around them.
  *
- * Evidence-gated: the page exists in all five locales with its own title,
- * description, breadcrumb and hreflang, but stays `noindex, follow` and out of
- * the sitemap until `src/data/evidence-publication.json` flips `awards` to true
- * *and* at least one verified entry exists. No award, issuer, year or photograph
- * has been invented to fill it.
+ * Published only from owner-supplied originals: every caption describes what is
+ * visible in the frame, every event name comes from signage inside the frame,
+ * and no guest is described as a customer, an ambassador or an endorser.
+ * The evidence trail (source file, caption, identity source, publication
+ * decision) is docs/awards/evidence-manifest.md.
  */
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import SiteHeader from '../../../components/SiteHeader.astro';
 import SiteFooter from '../../../components/SiteFooter.astro';
 import MobileChrome from '../../../components/MobileChrome.astro';
-import EvidencePage from '../../../components/EvidencePage.astro';
-import {
-  awards,
-  awardsPublishable,
-  evidenceCopy,
-  type AwardEntry,
-} from '../../../data/evidence';
-import { locales, type Locale } from '../../../i18n';
+import EvidenceGallery from '../../../components/EvidenceGallery.astro';
+import MediaViewer from '../../../components/MediaViewer.astro';
+import { photos, photoAsset, sections } from '../../../data/awards-gallery';
+import { documents } from '../../../data/certificates';
+import { awardsPublishable } from '../../../data/evidence';
+import { dictionaries, locales, type Locale } from '../../../i18n';
 
 export function getStaticPaths() {
   return locales.map((lang) => ({ params: { lang } }));
 }
 
 const lang = Astro.params.lang as Locale;
-const copy = evidenceCopy[lang].awards;
+const copy = dictionaries[lang].evidence;
+const page = copy.awards;
 
-const entries = (awards as readonly AwardEntry[]).map((award) => ({
-  title: award.title[lang] ?? award.title.en,
-  meta: `${award.issuer} · ${award.year}`,
-  body: award.description[lang] ?? award.description.en,
-  note: `${copy.checklistHeading}: ${award.evidence.kind} · ${award.verifiedOn}`,
+const galleries = sections.map((section) => ({
+  ...section,
+  photos: photos.filter((photo) => photo.section === section.id),
 }));
+
+const imageObjects = photos.map((photo) => {
+  const asset = photoAsset(photo.id);
+  return {
+    '@type': 'ImageObject',
+    '@id': `${Astro.site ?? 'https://www.mariyasnaturals.cloud'}/${lang}/awards/#${photo.id}`,
+    contentUrl: asset.full,
+    name: photo.caption[lang],
+    description: photo.alt[lang],
+    width: asset.naturalWidth,
+    height: asset.naturalHeight,
+    caption: photo.caption[lang],
+  };
+});
+
+const certificationCount = documents.length;
 ---
 
 <BaseLayout
   lang={lang}
-  title={copy.title}
-  description={copy.description}
+  title={page.title}
+  description={page.description}
   path={`/${lang}/awards/`}
   robots={awardsPublishable ? undefined : 'noindex, follow'}
-  breadcrumbs={[
-    { name: evidenceCopy[lang].nav.awards, path: `/${lang}/awards/` },
-  ]}
+  breadcrumbs={[{ name: page.title, path: `/${lang}/awards/` }]}
+  pageSchema={{
+    '@type': 'CollectionPage',
+    hasPart: imageObjects,
+    about: {
+      '@type': 'Thing',
+      name: page.heading,
+    },
+  }}
 >
   <SiteHeader lang={lang} route="other" />
   <main id="main" tabindex="-1">
-    <EvidencePage
-      lang={lang}
-      eyebrow={copy.eyebrow}
-      heading={copy.heading}
-      lede={copy.lede}
-      pendingHeading={copy.pendingHeading}
-      pendingBody={copy.pendingBody}
-      checklistHeading={copy.checklistHeading}
-      checklist={copy.checklist}
-      rulesHeading={copy.rulesHeading}
-      rules={copy.rules}
-      entries={entries}
-      backHref={`/${lang}/products/`}
-      backLabel={copy.back}
-    />
+    <section class="ev-hero">
+      <div class="lg-shell ev-hero__shell">
+        <p class="ev-hero__eyebrow">{copy.home.eyebrow}</p>
+        <h1 class="ev-hero__title">{page.heading}</h1>
+        <p class="ev-hero__lede">{page.lede}</p>
+        <nav class="ev-hero__jump" aria-label={page.heading}>
+          <ul>
+            {galleries.map((section) => (
+              <li>
+                <a href={`#${section.id}`}>{section.heading[lang]}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </section>
+
+    <div class="lg-shell ev-body">
+      {galleries.map((section) => (
+        <section
+          class="ev-section"
+          id={section.id}
+          aria-labelledby={`${section.id}-title`}
+        >
+          <h2 class="ev-section__title" id={`${section.id}-title`}>
+            {section.heading[lang]}
+          </h2>
+          <p class="ev-section__body">{section.body[lang]}</p>
+          <EvidenceGallery
+            photos={section.photos}
+            lang={lang}
+            hint={page.galleryHint}
+          />
+        </section>
+      ))}
+
+      <aside class="ev-note">
+        <p>{page.disclaimer}</p>
+      </aside>
+
+      <p class="ev-crosslink">
+        <a href={`/${lang}/certifications/`}>
+          {copy.home.certsLink} — {certificationCount} documents →
+        </a>
+      </p>
+    </div>
   </main>
   <SiteFooter lang={lang} />
   <MobileChrome lang={lang} />
+  <MediaViewer labels={copy.viewer} lang={lang} />
 </BaseLayout>
+
+<style>
+  .ev-hero {
+    background:
+      radial-gradient(
+        120% 80% at 10% 0%,
+        var(--lg-leaf-wash) 0%,
+        transparent 62%
+      ),
+      var(--lg-ivory);
+    padding-block: clamp(2.25rem, 5vw, 4rem) clamp(1.25rem, 3vw, 2rem);
+  }
+
+  .ev-hero__eyebrow {
+    margin: 0 0 0.6rem;
+    color: var(--lg-gold-ink);
+    font-size: var(--lg-eyebrow-size);
+    letter-spacing: var(--lg-eyebrow-track);
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .ev-hero__title {
+    margin: 0 0 0.85rem;
+    font-family: var(--lg-display);
+    font-size: clamp(1.9rem, 4.4vw, 3rem);
+    line-height: 1.1;
+    color: var(--lg-ink);
+    max-width: 22ch;
+  }
+
+  .ev-hero__lede {
+    margin: 0 0 1.1rem;
+    max-width: 68ch;
+    font-size: clamp(1rem, 1.5vw, 1.1rem);
+    line-height: 1.7;
+    color: var(--lg-ink-soft);
+  }
+
+  .ev-hero__jump ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.5rem;
+  }
+
+  .ev-hero__jump a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0.35rem 0.8rem;
+    border: var(--lg-hairline);
+    border-radius: 999px;
+    background: #fffdf7;
+    color: var(--lg-ink);
+    font-size: 0.85rem;
+    text-decoration: none;
+  }
+
+  .ev-hero__jump a:hover,
+  .ev-hero__jump a:focus-visible {
+    border-color: var(--lg-botanical);
+    color: var(--lg-botanical);
+  }
+
+  .ev-body {
+    padding-block: clamp(1.75rem, 4vw, 3rem) clamp(2.5rem, 6vw, 4rem);
+    display: grid;
+    gap: clamp(2rem, 5vw, 3.5rem);
+  }
+
+  .ev-section__title {
+    margin: 0 0 0.5rem;
+    font-family: var(--lg-display);
+    font-size: clamp(1.3rem, 2.6vw, 1.75rem);
+    line-height: 1.2;
+    color: var(--lg-ink);
+    scroll-margin-top: 5rem;
+  }
+
+  .ev-section__body {
+    margin: 0 0 1.25rem;
+    max-width: 70ch;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--lg-ink-soft);
+  }
+
+  .ev-note {
+    border-left: 3px solid var(--lg-gold-deep);
+    background: var(--lg-ivory-deep);
+    border-radius: var(--lg-radius);
+    padding: clamp(0.9rem, 2vw, 1.25rem);
+  }
+
+  .ev-note p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--lg-ink-soft);
+  }
+
+  .ev-crosslink {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+
+  .ev-crosslink a {
+    color: var(--lg-botanical);
+    font-weight: 600;
+    text-underline-offset: 3px;
+  }
+</style>

@@ -188,5 +188,61 @@
   "aboutQ3": "Which formats are available?",
   "aboutA3": "Hair oil is listed in 200 ml and 500 ml packs. Standard shipping and payment terms come from the store at checkout.",
   "aboutTitle": "The Mariyas ritual",
-  "aboutLede": "Herbal hair care made in Kerala, in the formats listed in the current catalogue."
+  "aboutLede": "Herbal hair care made in Kerala, in the formats listed in the current catalogue.",
+  "evidence": {
+    "awards": {
+      "title": "Awards & Recognition",
+      "description": "The awards, mementos and public moments the Mariyas Naturals family is documented to have taken part in, captioned only with what each photograph actually shows.",
+      "heading": "Awards, Recognition & Special Moments",
+      "lede": "Recognition we can point to a photograph or a document for, and nothing more. Every image is captioned with what it shows, and no guest is described as a customer, an ambassador or an endorser.",
+      "galleryHint": "Select a photograph to open it larger.",
+      "disclaimer": "Event names in these captions are read from signage visible in the frame. We have not published an award we could not see for ourselves."
+    },
+    "certifications": {
+      "title": "Certifications, GMP & Manufacturing Licences",
+      "description": "The GMP certificate, Form 25D licence, municipal trade licence, trade mark and ten free sale certificates — each published whole, with its limit stated.",
+      "heading": "Certifications & Quality Assurance",
+      "lede": "Fourteen documents, published whole. Each is described for exactly what it certifies — never for more than that.",
+      "galleryHint": "Select a document to read it at full size.",
+      "disclaimer": "These documents describe a factory, a shop and a name. None of them is an approval of a product’s quality or efficacy by any authority in India or abroad."
+    },
+    "sections": {
+      "manufacturing": "Manufacturing & quality credentials",
+      "registry": "Government registration & brand identity",
+      "freesale": "International free sale certificates"
+    },
+    "labels": {
+      "issuer": "Issued by",
+      "reference": "Reference",
+      "issued": "Issued",
+      "validUntil": "Valid to",
+      "products": "Products listed on this letter",
+      "printedAs": "The letter prints the destination as",
+      "redaction": "Before publication",
+      "openDocument": "Open document",
+      "zoomHint": "Pinch, or use the zoom buttons, to read the small print."
+    },
+    "viewer": {
+      "dialogLabel": "Document and photograph viewer",
+      "close": "Close",
+      "prev": "Previous",
+      "next": "Next",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "reset": "Reset zoom",
+      "counter": "{index} of {total}",
+      "hint": "Swipe, or use the arrow keys"
+    },
+    "home": {
+      "eyebrow": "Recognition",
+      "heading": "Recognition, Quality & Trust",
+      "body": "A GMP certificate valid to September 2027, a Form 25D manufacturing licence, a registered trade mark and ten free sale certificates — published whole, with the limit of each one stated.",
+      "awardsLink": "Awards & recognition",
+      "certsLink": "Certifications & licences",
+      "credential1": "GMP No. 1152 · valid to 21.09.2027",
+      "credential2": "Manufacturing licence KL/D/142/2026",
+      "credential3": "Trade mark 5545594 · Class 5",
+      "credential4": "10 free sale certificates"
+    }
+  }
 }

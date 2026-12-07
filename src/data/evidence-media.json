@@ -1,0 +1,359 @@
+{
+  "$comment": "Source-of-truth manifest for the awards and certification imagery. `source` points at the owner-supplied original in the (gitignored) google_drive/ folder; nothing here is ever served. `scripts/build-evidence-media.mjs` rotates, redacts, resizes and encodes the public derivatives into public/images/evidence/, then writes src/data/evidence-assets.json. Redaction rectangles are in pixels of the source after `rotate` is applied and are burned into the pixels - never a CSS overlay. `status: hold` keeps a reviewed original out of the build.",
+  "sourceFolder": "google_drive",
+  "outputRoot": "/images/evidence",
+  "authoredOn": "2026-11-18",
+  "reviewedOn": "2026-11-18",
+  "policy": {
+    "redact": [
+      "personal phone numbers",
+      "identity photographs",
+      "the proprietor's own handwritten signature (none present in the supplied set)"
+    ],
+    "keep": [
+      "official licensing-authority signatures and seals (they attest the document)",
+      "firm name, business premises address, licence numbers, dates, seals"
+    ]
+  },
+  "items": [
+    {
+      "id": "awards-nehru-trophy-gift-bag",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at 3.50 PM (1).jpeg",
+      "status": "publish",
+      "event": "nehru-trophy",
+      "widths": [480, 800, 1200],
+      "redactions": []
+    },
+    {
+      "id": "awards-nehru-trophy-handover",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at 3.50.31 PM.jpeg",
+      "status": "publish",
+      "event": "nehru-trophy",
+      "widths": [480, 800, 1200],
+      "redactions": []
+    },
+    {
+      "id": "awards-nehru-trophy-bag-closeup",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at 3.50.32 PM.jpeg",
+      "status": "publish",
+      "event": "nehru-trophy",
+      "widths": [480, 800, 1200],
+      "redactions": []
+    },
+    {
+      "id": "awards-nehru-trophy-pavilion",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at 3.50.04 PM.jpeg",
+      "status": "publish",
+      "event": "nehru-trophy",
+      "widths": [480, 800, 1200],
+      "redactions": []
+    },
+    {
+      "id": "awards-women-leadership-gift-bag",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at 3.50.M (1).jpeg",
+      "status": "publish",
+      "event": "women-leadership",
+      "widths": [480, 800, 1200],
+      "redactions": []
+    },
+    {
+      "id": "awards-women-leadership-presentation",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 a33 PM (1).jpeg",
+      "status": "publish",
+      "event": "women-leadership",
+      "widths": [480, 800],
+      "redactions": []
+    },
+    {
+      "id": "awards-memento-presentation",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at 3.5 PM (1).jpeg",
+      "status": "publish",
+      "event": "memento",
+      "widths": [480, 800, 1200],
+      "redactions": []
+    },
+    {
+      "id": "awards-kerala-kaumudi-plaque",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at 3.50.37 PM.jpeg",
+      "status": "publish",
+      "event": "kerala-kaumudi",
+      "widths": [480, 800, 1200],
+      "redactions": []
+    },
+    {
+      "id": "awards-medicina-alternativa-congress",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at 3.50.35 PM.jpeg",
+      "status": "publish",
+      "event": "medicina-alternativa",
+      "widths": [480, 800],
+      "redactions": []
+    },
+    {
+      "id": "awards-gift-bag-presentation",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at 3.M (1) (1).jpeg",
+      "status": "publish",
+      "event": "presentation",
+      "widths": [480, 800],
+      "redactions": []
+    },
+    {
+      "id": "certs-gmp-1152",
+      "group": "certificates",
+      "kind": "document",
+      "source": "WhatsApp Image 2026-12-07 at 114 AM (1).jpeg",
+      "status": "publish",
+      "rotate": 90,
+      "widths": [480, 1200, 1600],
+      "redactions": []
+    },
+    {
+      "id": "certs-form-25d",
+      "group": "certificates",
+      "kind": "document",
+      "source": "WhatsApp Image 2026-12-07 at 11.08.25 AM.jpeg",
+      "status": "publish",
+      "widths": [480, 1130],
+      "redactions": []
+    },
+    {
+      "id": "certs-municipality-form-2",
+      "group": "certificates",
+      "kind": "document",
+      "source": "WhatsApp Image 2026-12-07 at 11.08.24 AM.jpeg",
+      "status": "publish",
+      "widths": [480, 1130],
+      "redactions": [
+        {
+          "x": 868,
+          "y": 406,
+          "w": 160,
+          "h": 204,
+          "appliesTo": "identity photograph"
+        },
+        {
+          "x": 545,
+          "y": 482,
+          "w": 310,
+          "h": 28,
+          "appliesTo": "personal phone number"
+        },
+        {
+          "x": 536,
+          "y": 782,
+          "w": 226,
+          "h": 29,
+          "appliesTo": "personal phone number"
+        }
+      ]
+    },
+    {
+      "id": "certs-trade-mark-5545594",
+      "group": "certificates",
+      "kind": "document",
+      "source": "Certificate of Registration of Trade Mark.jpg.jpeg",
+      "status": "publish",
+      "widths": [480, 1200, 1600],
+      "redactions": []
+    },
+    {
+      "id": "certs-freesale-australia",
+      "group": "certificates",
+      "kind": "document",
+      "source": "Freesale Certificate Australia.jpg.jpeg",
+      "status": "publish",
+      "country": "AU",
+      "widths": [480, 1200, 1600],
+      "redactions": []
+    },
+    {
+      "id": "certs-freesale-canada",
+      "group": "certificates",
+      "kind": "document",
+      "source": "Freesale Certificate Canada.jpg.jpeg",
+      "status": "publish",
+      "country": "CA",
+      "widths": [480, 1200, 1600],
+      "redactions": []
+    },
+    {
+      "id": "certs-freesale-usa",
+      "group": "certificates",
+      "kind": "document",
+      "source": "Freesale Certificate USA.jpg.jpeg",
+      "status": "publish",
+      "country": "US",
+      "widths": [480, 1200, 1600],
+      "redactions": []
+    },
+    {
+      "id": "certs-freesale-saudi-arabia",
+      "group": "certificates",
+      "kind": "document",
+      "source": "Freesale Certificate Saudi Arabia.jpg.jpeg",
+      "status": "publish",
+      "country": "SA",
+      "widths": [480, 1200, 1600],
+      "redactions": []
+    },
+    {
+      "id": "certs-freesale-qatar",
+      "group": "certificates",
+      "kind": "document",
+      "source": "Freesale Certificate Qatar.jpg.jpeg",
+      "status": "publish",
+      "country": "QA",
+      "widths": [480, 1200, 1600],
+      "redactions": []
+    },
+    {
+      "id": "certs-freesale-kuwait",
+      "group": "certificates",
+      "kind": "document",
+      "source": "Freesale Certificate Kuwait.jpg.jpeg",
+      "status": "publish",
+      "country": "KW",
+      "widths": [480, 1200, 1600],
+      "redactions": []
+    },
+    {
+      "id": "certs-freesale-bahrain",
+      "group": "certificates",
+      "kind": "document",
+      "source": "Freesale Certificate Baharin.jpg.jpeg",
+      "status": "publish",
+      "country": "BH",
+      "widths": [480, 1200, 1600],
+      "redactions": []
+    },
+    {
+      "id": "certs-freesale-oman",
+      "group": "certificates",
+      "kind": "document",
+      "source": "Freesale Certificate Oman.jpg.jpeg",
+      "status": "publish",
+      "country": "OM",
+      "widths": [480, 1200, 1600],
+      "redactions": []
+    },
+    {
+      "id": "certs-freesale-uk",
+      "group": "certificates",
+      "kind": "document",
+      "source": "Freesale Certificate UK.jpg.jpeg",
+      "status": "publish",
+      "country": "GB",
+      "widths": [480, 1200, 1600],
+      "redactions": []
+    },
+    {
+      "id": "certs-freesale-uae",
+      "group": "certificates",
+      "kind": "document",
+      "source": "Freesale Certificate UAE.jpg.jpeg",
+      "status": "publish",
+      "country": "AE",
+      "widths": [480, 1200, 1600],
+      "redactions": []
+    },
+    {
+      "id": "hold-graduation-flags",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at 3.50M (1).jpeg",
+      "status": "hold",
+      "reason": "Graduation portrait with no readable event identity; needs owner confirmation before publication.",
+      "widths": [],
+      "redactions": []
+    },
+    {
+      "id": "hold-stage-memento",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at 3.50.34 PM.jpeg",
+      "status": "hold",
+      "reason": "Watermarked broadcast still of a stage presentation; event and rights unconfirmed.",
+      "widths": [],
+      "redactions": []
+    },
+    {
+      "id": "hold-brand-banner",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at 3.50.36 PM.jpeg",
+      "status": "hold",
+      "reason": "Old stall banner carries an unsupported 'most trusted' superlative, a QR code and phone numbers; publishing it would republish the claim.",
+      "widths": [],
+      "redactions": []
+    },
+    {
+      "id": "hold-nehru-trophy-extra-1",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at 3.50.25 PM.jpeg",
+      "status": "hold",
+      "reason": "Near-duplicate of the published handover frames.",
+      "widths": [],
+      "redactions": []
+    },
+    {
+      "id": "hold-nehru-trophy-extra-2",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at 3.50.33 PM.jpeg",
+      "status": "hold",
+      "reason": "Near-duplicate of the published handover frames.",
+      "widths": [],
+      "redactions": []
+    },
+    {
+      "id": "hold-venue-extra",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at0.33 PM (1).jpeg",
+      "status": "hold",
+      "reason": "Near-duplicate of awards-women-leadership-presentation.",
+      "widths": [],
+      "redactions": []
+    },
+    {
+      "id": "hold-venue-extra-2",
+      "group": "awards",
+      "kind": "photograph",
+      "source": "WhatsApp Image 2026-12-07 at 3.50PM (1).jpeg",
+      "status": "hold",
+      "reason": "Near-duplicate of awards-women-leadership-presentation.",
+      "widths": [],
+      "redactions": []
+    },
+    {
+      "id": "hold-video",
+      "group": "awards",
+      "kind": "video",
+      "source": "WhatsApp Video 2026-12-07 at 3.50.31 PM.mp4",
+      "status": "hold",
+      "reason": "392x848 handheld footage of a formal hall; event identity unconfirmed and the file is 18.5 MB, so it is not published until the owner confirms the event and approves compression.",
+      "widths": [],
+      "redactions": []
+    }
+  ]
+}

@@ -228,6 +228,11 @@ function approvedPublic(root) {
     brand.social.ogLogo.path,
   ];
   for (const path of derivedBrand) expected.set(path.slice(1), null);
+  // Awards and certification derivatives are rebuilt from owner originals by
+  // scripts/build-evidence-media.mjs and recorded with their own hashes.
+  const evidence = json(resolve(root, 'src/data/evidence-assets.json'));
+  for (const variant of evidence.items.flatMap((item) => item.variants))
+    expected.set(variant.path.slice(1), variant.sha256);
   if (expected.size === 0) throw new Error('Media inventory is incomplete');
   const files = tree(resolve(root, 'public'));
   for (const [path, data] of files) {

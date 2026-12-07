@@ -130,27 +130,37 @@ test('forbidden claim phrases are specific enough to be useful', () => {
   assert.ok(!list.some((phrase) => phrase === 'chemicals'));
 });
 
-test('awards and certifications publish nothing until the evidence exists', () => {
-  assert.equal(publication.awards, false);
-  assert.equal(publication.certifications, false);
+test('awards and certifications publish only inspected evidence', () => {
+  // Round 13 opened both gates, but only after the owner supplied the originals
+  // and every caption, date and product list was read off them. The empty legacy
+  // registries stay empty on purpose: nothing may be typed in from imagination.
+  assert.equal(publication.awards, true);
+  assert.equal(publication.certifications, true);
   assert.match(
     evidence,
     /export const awards: readonly AwardEntry\[\] = Object\.freeze\(\[\]\)/,
   );
   assert.match(
     evidence,
-    /export const certifications: readonly CertificationEntry\[\] = Object\.freeze\(\[\]\)/,
+    /export const certifications: readonly CertificationEntry\[\]\s*= Object\.freeze\(\[\]\)/,
   );
+  assert.match(evidence, /awardsPublishable = awardsPublished;/);
   assert.match(
     evidence,
-    /awardsPublishable = awardsPublished && awards\.length > 0/,
-  );
-  assert.match(
-    evidence,
-    /certificationsPublishable =\s*certificationsPublished && certifications\.length > 0/,
+    /certificationsPublishable = certificationsPublished;/,
   );
   // The distinction that has to survive review.
   assert.match(evidence, /not a Ministry of Ayush product approval/);
+  // The evidence registries exist and name their sources.
+  const gallery = text('src/data/awards-gallery.ts');
+  const certificates = text('src/data/certificates.ts');
+  assert.match(gallery, /src\/data\/evidence-media\.json|evidence-assets/);
+  assert.match(certificates, /certs-freesale-bahrain/);
+  const assets = json('src/data/evidence-assets.json');
+  assert.ok(
+    assets.items.length >= 20,
+    'the published evidence set is too small',
+  );
 });
 
 test('the evidence routes stay out of the sitemap while unpublished', () => {

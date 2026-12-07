@@ -106,11 +106,47 @@ assert.equal(brand.social.ogDefault.height, 630);
 
 /* --------------------------------------------------------------- allowlist -- */
 
+/**
+ * Awards and certification derivatives are not store media: they are built from
+ * owner-supplied originals by scripts/build-evidence-media.mjs, which records the
+ * exact geometry and SHA-256 of every published byte. Registering them here means
+ * a swapped or recompressed certificate fails the build.
+ */
+const evidence = json('../src/data/evidence-assets.json');
+const evidenceHashes = new Map();
+for (const item of evidence.items) {
+  for (const variant of item.variants) {
+    assert.ok(
+      variant.path.startsWith('/images/evidence/'),
+      `Evidence derivative outside its own tree: ${variant.path}`,
+    );
+    const bytes = readFileSync(
+      new URL(`../public${variant.path}`, import.meta.url),
+    );
+    assert.equal(
+      sha256(bytes),
+      variant.sha256,
+      `Evidence derivative hash mismatch: ${variant.path}`,
+    );
+    assert.equal(
+      bytes.length,
+      variant.bytes,
+      `Evidence derivative size mismatch: ${variant.path}`,
+    );
+    evidenceHashes.set(variant.path, variant.sha256);
+  }
+}
+assert.ok(
+  evidence.items.every((item) => item.variants.length > 0),
+  'Every published evidence item needs at least one derivative',
+);
+
 const media = manifests.flatMap((manifest) => manifest.media);
 const byId = new Map(media.map((item) => [item.id, item]));
 const approved = new Set([
   ...media.flatMap((item) => item.derivatives.map((d) => d.localAssetPath)),
   ...brandAssets,
+  ...evidenceHashes.keys(),
 ]);
 const retired = new Set(
   json('../tests/fixtures/retired-media-hashes.json').hashes,
