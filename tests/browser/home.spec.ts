@@ -35,7 +35,12 @@ for (const lang of locales) {
       chrome.locator('[data-mobile-nav] > a:not([data-offer-tile])'),
     ).toHaveCount(3);
     await expect(chrome.locator('[data-offer-tile]')).toBeVisible();
-    await expect(page.locator('[data-offer-b]')).toHaveText('SAVE UP TO 20%');
+    // The discount is only advertised while it has been re-verified against the
+    // live store; the 2026-11-16 figure cannot be refreshed, so the tile shows
+    // its non-numeric fallback instead of a stale percentage.
+    await expect(page.locator('[data-offer-b]')).toHaveText(
+      'DISCOVER HAIR OIL',
+    );
     await expect(chrome.locator('.shop-fab')).toHaveAttribute(
       'href',
       'https://www.mariyasnaturals.com/shop/',

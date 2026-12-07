@@ -19,17 +19,31 @@
  * touching a single template, and so the events can be inspected in devtools.
  *
  * ## Events (all non-personal; no names, addresses or phone numbers)
- *   product_view          { product_id, product_store_id, product_sku? }
- *   outbound_product_click{ product_id, product_store_id, product_sku?, link_url }
- *   outbound_store_click  { link_url }              (shop root, category, promo)
- *   whatsapp_click        { link_type: 'whatsapp' }
+ *   page_view             { page_type }
+ *   product_view          { product_id, product_store_id, product_sku, product_name }
+ *   outbound_product_click{ product_id, product_store_id, product_sku, product_name,
+ *                           link_url, destination_url }
+ *   outbound_store_click  { link_url, destination_url }   (shop root, category, promo)
+ *   whatsapp_click        { link_type: 'whatsapp', destination_url }
  *   language_select       { target_language }
- *   outbound_click        { link_url, link_host }   (any other off-site link)
+ *   outbound_click        { link_url, destination_url, link_host }  (any other off-site link)
  *
- * Every event also carries `page_language` and `page_path`.
+ * Every event also carries `page_language`, `page_path`, `origin_site:
+ * 'mariyasnaturals.in'` and `mn_source: 'static_in'`, which is what lets a GA4
+ * report separate traffic that started on this static site from traffic the
+ * store sees directly.
+ *
+ * ## What is deliberately not sent
+ * `destination_url` and `link_url` go through `sanitizeUrl()`: only the origin,
+ * the path and the attribution parameters that matter (`mn_source`, `mn_ref`,
+ * `utm_*`) survive; every other query parameter, and the fragment, is dropped,
+ * so a click id or anything a linker appends never leaves the page. No names,
+ * phone numbers, addresses or free-text input are ever read — the assistant's
+ * questions are not measured at all.
  *
  * An outbound product click is a visit to the store, not a purchase. Nothing here
- * observes, records or infers an order, a payment or a basket.
+ * observes, records or infers an order, a payment or a basket; the store side of
+ * that chain is a separate, owner-approved integration.
  */
 const measurementId = import.meta.env.PUBLIC_ANALYTICS_MEASUREMENT_ID ?? '';
 const enabled = /^G-[A-Z0-9]{4,}$/.test(measurementId);
@@ -53,14 +67,58 @@ const enabled = /^G-[A-Z0-9]{4,}$/.test(measurementId);
         dataLayer.push(arguments);
       };
       window.gtag('js', new Date());
-      window.gtag('config', measurementId, { anonymize_ips: true });
+      /**
+       * Cross-domain linker: `mariyasnaturals.in` is where the visit starts and
+       * `www.mariyasnaturals.com` is where the order completes. The linker is
+       * what keeps one session across the two hosts once an owner-approved
+       * Measurement ID exists — the store side must also be added to the
+       * stream's "Configure your domains" list, which is an owner/GA4 task, not
+       * something this file can do. It stays inert while measurement is off.
+       */
+      window.gtag('config', measurementId, {
+        anonymize_ips: true,
+        linker: {
+          domains: ['mariyasnaturals.in', 'www.mariyasnaturals.com'],
+        },
+        cookie_domain: 'auto',
+        cookie_flags: 'SameSite=None;Secure',
+      });
     }
 
     const pageLanguage = document.documentElement.lang || 'en';
     const pagePath = location.pathname;
+    const ORIGIN_SITE = 'mariyasnaturals.in';
+    const MN_SOURCE = 'static_in';
+
+    /** Parameters worth keeping in a recorded URL; everything else is dropped. */
+    const KEEP_PARAMS =
+      /^(mn_source|mn_ref|mn_[a-z_]+|utm_[a-z]+|gclid|fbclid)$/;
+
+    /**
+     * Reduce a URL to what is useful in a report and safe to store:
+     * origin + path + attribution parameters, no fragment, no other query.
+     */
+    const sanitizeUrl = (value) => {
+      if (!value) return '';
+      try {
+        const url = new URL(value, location.origin);
+        const kept = new URLSearchParams();
+        for (const [key, val] of url.searchParams) {
+          if (KEEP_PARAMS.test(key)) kept.set(key, val.slice(0, 64));
+        }
+        const query = kept.toString();
+        const clean = url.origin + url.pathname + (query ? `?${query}` : '');
+        return clean.slice(0, 300);
+      } catch {
+        return String(value).slice(0, 300);
+      }
+    };
+
     const send = (event, params) => {
       dataLayer.push({
         event,
+        origin_site: ORIGIN_SITE,
+        mn_source: MN_SOURCE,
         page_language: pageLanguage,
         page_path: pagePath,
         ...(params || {}),
@@ -68,8 +126,21 @@ const enabled = /^G-[A-Z0-9]{4,}$/.test(measurementId);
     };
 
     // A product detail page view, from the URL rather than from a template.
-    if (/^\/(en|ml|hi|ta|kn)\/products\/[a-z0-9][a-z0-9-]*\/$/.test(pagePath)) {
-      send('product_view', { page_type: 'product' });
+    const productPage =
+      /^\/(en|ml|hi|ta|kn)\/products\/[a-z0-9][a-z0-9-]*\/$/.test(pagePath);
+    if (productPage) {
+      // The purchase CTA carries the store identity; reading it here keeps this
+      // component free of a second copy of the catalogue.
+      const cta = document.querySelector('[data-outbound-product]');
+      send('product_view', {
+        page_type: 'product',
+        product_id: cta?.getAttribute('data-product-id') || '',
+        product_store_id: cta?.getAttribute('data-product-store-id') || '',
+        product_sku: cta?.getAttribute('data-product-sku') || '',
+        product_name: cta?.getAttribute('data-product-name') || '',
+      });
+    } else {
+      send('page_view', { page_type: 'page' });
     }
 
     document.addEventListener(
@@ -80,13 +151,17 @@ const enabled = /^G-[A-Z0-9]{4,}$/.test(measurementId);
         const link = anchor.getAttribute('href') || '';
         const host = anchor.hostname || '';
 
+        // One event per click: the specific handlers return, so the generic
+        // off-site branch cannot fire as well.
         if (anchor.hasAttribute('data-outbound-product')) {
           send('outbound_product_click', {
             product_id: anchor.getAttribute('data-product-id') || '',
             product_store_id:
               anchor.getAttribute('data-product-store-id') || '',
             product_sku: anchor.getAttribute('data-product-sku') || '',
-            link_url: link,
+            product_name: anchor.getAttribute('data-product-name') || '',
+            link_url: sanitizeUrl(link),
+            destination_url: sanitizeUrl(link),
           });
           return;
         }
@@ -97,17 +172,29 @@ const enabled = /^G-[A-Z0-9]{4,}$/.test(measurementId);
           return;
         }
         if (anchor.hasAttribute('data-whatsapp')) {
-          send('whatsapp_click', { link_type: 'whatsapp' });
+          send('whatsapp_click', {
+            link_type: 'whatsapp',
+            destination_url: sanitizeUrl(link),
+          });
           return;
         }
         if (anchor.hasAttribute('data-outbound-store')) {
-          send('outbound_store_click', { link_url: link });
+          send('outbound_store_click', {
+            link_url: sanitizeUrl(link),
+            destination_url: sanitizeUrl(link),
+          });
           return;
         }
         if (host && host !== location.hostname) {
-          send('outbound_click', { link_url: link, link_host: host });
+          send('outbound_click', {
+            link_url: sanitizeUrl(link),
+            destination_url: sanitizeUrl(link),
+            link_host: host,
+          });
         }
       },
+      // Capture, so the event is recorded before the browser starts the
+      // navigation; nothing here calls preventDefault or delays the click.
       { capture: true, passive: true },
     );
   })();

@@ -9,6 +9,8 @@
  * Purchases happen on mariyasnaturals.com. Nothing here adds a cart, checkout or
  * payment flow to this website.
  */
+import { tagPurchaseUrl } from './attribution.ts';
+
 export const STORE_ORIGIN = 'https://www.mariyasnaturals.com';
 
 export const storeLinks = Object.freeze({
@@ -37,7 +39,13 @@ export const storeVerification = Object.freeze({
  * `fallbackMessage`, so an inactive promotion can never be advertised.
  */
 export const hairOilOffer = Object.freeze({
-  verified: true,
+  /**
+   * Flipped to `true` only when the discount was re-read from the live store.
+   * The 2026-11-16 reading cannot be refreshed from this environment, and a
+   * month-old "-21%" badge is a price claim, so the tile falls back to its
+   * non-numeric message. Nothing else has to change when it is re-verified.
+   */
+  verified: false,
   verifiedOn: '2026-11-16',
   evidence: [
     'Mariyas Herbal Hair Care Oil – 200 ml: ₹680.00 regular, ₹540.00 sale (−20.6%, store badge −21%)',
@@ -48,5 +56,10 @@ export const hairOilOffer = Object.freeze({
   maximumVerifiedDiscountPercent: 21,
   message: 'SAVE UP TO 20%',
   fallbackMessage: 'DISCOVER HAIR OIL',
-  href: storeLinks.hairOil200,
+  /**
+   * The tile is a purchasing link, so it carries the same attribution
+   * parameters as every other purchase CTA (MN-TRACK-001). `storeLinks` above
+   * keeps the untagged canonical destinations for everything else.
+   */
+  href: tagPurchaseUrl(storeLinks.hairOil200, 'MN-IN-200ML'),
 });

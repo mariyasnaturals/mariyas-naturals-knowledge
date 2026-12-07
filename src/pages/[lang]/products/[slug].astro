@@ -13,6 +13,7 @@ import {
   type Product,
 } from '../../../data/products';
 import { formatStorePrice } from '../../../data/product-links';
+import { showNumericPrices } from '../../../data/price-status';
 import { locales, dictionaries, type Locale } from '../../../i18n';
 export function getStaticPaths() {
   return locales.flatMap((lang) =>
@@ -127,19 +128,25 @@ const recordedOn = offer
             data-product-id={product.id}
             data-product-store-id={String(offer.storeProductId)}
             data-product-sku={offer.sku}
+            data-product-name={product.name.en}
             data-product-lang={lang}
           >
-            {t.buy}
+            {showNumericPrices ? t.buy : t.buyCurrentPrice}
           </a>
-          <p class="purchase-price">
-            <strong>{formatStorePrice(offer)}</strong>{' '}
-            <span>
-              · {t.priceAsOf}{' '}
-              <time datetime={offer.verifiedOn}>{recordedOn}</time>
-              {' · '}
-              {offer.inStock ? t.inStockOn : t.outOfStockOn}
-            </span>
-          </p>
+          {showNumericPrices && (
+            <p class="purchase-price">
+              <strong>{formatStorePrice(offer)}</strong>{' '}
+              <span>
+                · {t.priceAsOf}{' '}
+                <time datetime={offer.verifiedOn}>{recordedOn}</time>
+                {' · '}
+                {offer.inStock ? t.inStockOn : t.outOfStockOn}
+              </span>
+            </p>
+          )}
+          {!showNumericPrices && (
+            <p class="purchase-price purchase-price--live">{t.priceOnStore}</p>
+          )}
           <p class="purchase-note">{t.priceNote}</p>
         </div>
       ) : (

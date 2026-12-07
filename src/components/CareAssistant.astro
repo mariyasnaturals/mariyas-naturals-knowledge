@@ -17,6 +17,7 @@
  * inert background, Escape-to-close and focus restoration.
  */
 import { assistantCopy } from '../data/care-assistant';
+import { showNumericPrices } from '../data/price-status';
 import type { Locale } from '../i18n';
 
 interface Props {
@@ -25,9 +26,16 @@ interface Props {
 
 const { lang } = Astro.props;
 const copy = assistantCopy[lang];
+/** Rendered into the DOM so the client script never imports the catalogue. */
+const pricesCurrent = showNumericPrices;
 ---
 
-<div class="care" data-care data-lang={lang}>
+<div
+  class="care"
+  data-care
+  data-lang={lang}
+  data-prices-current={String(pricesCurrent)}
+>
   <button
     class="care-trigger"
     type="button"
@@ -40,7 +48,7 @@ const copy = assistantCopy[lang];
       <path d="M4.5 5.5h15v11h-8.4L6.5 20v-3.5h-2Z"></path>
       <path d="M8.5 9.5h7M8.5 12.5h4.5"></path>
     </svg>
-    <span>{copy.label}</span>
+    <span class="care-trigger__label">{copy.label}</span>
   </button>
 
   <dialog
@@ -108,6 +116,13 @@ const copy = assistantCopy[lang];
   import type { CareProduct } from '../data/care-index';
 
   const root = document.querySelector<HTMLElement>('[data-care]');
+
+  /**
+   * Prices and stock may only be quoted while the store snapshot is current.
+   * The flag is rendered into the DOM at build time, so this script never has to
+   * import the catalogue (or its manifest) to know.
+   */
+  const pricesCurrent = root?.dataset.pricesCurrent === 'true';
   const dialog =
     document.querySelector<HTMLDialogElement>('[data-care-dialog]');
   const trigger = document.querySelector<HTMLButtonElement>('[data-care-open]');
@@ -184,10 +199,20 @@ const copy = assistantCopy[lang];
         const value = price(top);
         if (found.has('price'))
           parts.push(
-            value ? answers.price.replace('{price}', value) : answers.noPrice,
+            !pricesCurrent
+              ? answers.priceStale
+              : value
+                ? answers.price.replace('{price}', value)
+                : answers.noPrice,
           );
         if (found.has('stock'))
-          parts.push(top.inStock ? answers.inStock : answers.outOfStock);
+          parts.push(
+            !pricesCurrent
+              ? answers.stockStale
+              : top.inStock
+                ? answers.inStock
+                : answers.outOfStock,
+          );
         if (found.has('use'))
           parts.push(
             top.details
@@ -241,8 +266,12 @@ const copy = assistantCopy[lang];
         facts.lang = 'en';
         facts.textContent = [
           product.packSize,
-          price(product),
-          product.inStock ? answers.inStock : answers.outOfStock,
+          pricesCurrent ? price(product) : '',
+          pricesCurrent
+            ? product.inStock
+              ? answers.inStock
+              : answers.outOfStock
+            : answers.checkListing,
         ]
           .filter(Boolean)
           .join(' · ');

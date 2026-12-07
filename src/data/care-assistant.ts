@@ -31,8 +31,11 @@ export interface AssistantCopy {
     found: string;
     price: string;
     noPrice: string;
+    priceStale: string;
     inStock: string;
     outOfStock: string;
+    stockStale: string;
+    checkListing: string;
     size: string;
     use: string;
     noUse: string;
@@ -72,12 +75,16 @@ export const assistantCopy: Record<Locale, AssistantCopy> = {
     ],
     answers: {
       greet:
-        'Hello. I can look up any product in the current Mariyas Naturals catalogue and tell you its official pack size, price, availability and what the listing says it is for. What would you like to know?',
+        'Hello. I can look up any product in the current Mariyas Naturals catalogue and tell you its official pack size, what the listing says it is for, and where to check the current price and availability. What would you like to know?',
       found: '{summary}',
       price: 'The official listing price is {price}.',
+      priceStale:
+        'I hold only a dated snapshot of the store, so I will not quote a price. The official listing shows the price today.',
       noPrice:
         'The official listing does not publish a price for this item yet.',
       inStock: 'It is in stock on the official store today.',
+      stockStale:
+        'The official listing is the authority for current availability — open it to check before ordering.',
       outOfStock:
         'The official store shows it as currently unavailable. The listing stays the authority; check it before travelling.',
       size: 'Pack size: {size}.',
@@ -100,6 +107,7 @@ export const assistantCopy: Record<Locale, AssistantCopy> = {
         'The fastest route to the family is WhatsApp. You can also write an email; both links are in the footer of every page.',
       notFound:
         'I could not match that to a product in the current catalogue. Try a product name, a category such as hair care, baby care or powders, or pick one of the suggestions below.',
+      checkListing: 'price and availability on the official listing',
       seeListing: 'Open the official listing',
       category: 'In {category}: {list}.',
       more: 'Also available: {list}.',
@@ -120,12 +128,16 @@ export const assistantCopy: Record<Locale, AssistantCopy> = {
     chips: ['ഹെയർ ഓയിൽ', 'ബേബി കെയർ', 'ഷാംപൂ', 'വില', 'ഡെലിവറിയും മടക്കവും'],
     answers: {
       greet:
-        'നമസ്കാരം. നിലവിലെ മരിയാസ് നാച്ചുറൽസ് കാറ്റലോഗിലെ ഏത് ഉൽപ്പന്നവും — ഔദ്യോഗിക പായ്ക്ക് വലിപ്പം, വില, ലഭ്യത, ലിസ്റ്റിംഗ് പറയുന്ന ഉപയോഗം — എന്നിവ ഞാൻ പറഞ്ഞുതരാം. എന്താണ് അറിയേണ്ടത്?',
+        'നമസ്കാരം. നിലവിലെ മരിയാസ് നാച്ചുറൽസ് കാറ്റലോഗിലെ ഏത് ഉൽപ്പന്നവും — അതിന്റെ ഔദ്യോഗിക പായ്ക്ക് വലിപ്പം, ലിസ്റ്റിംഗിൽ പറയുന്ന ഉപയോഗം, നിലവിലെ വിലയും ലഭ്യതയും പരിശോധിക്കേണ്ട ഇടം — ഞാൻ പറഞ്ഞുതരാം. എന്താണ് അറിയേണ്ടത്?',
       found: '{summary}',
       price: 'ഔദ്യോഗിക ലിസ്റ്റിംഗ് വില {price} ആണ്.',
+      priceStale:
+        'എന്റെ പക്കൽ സ്റ്റോറിന്റെ പഴയ ഒരു സ്നാപ്ഷോട്ട് മാത്രമാണുള്ളത്, അതിനാൽ വില ഞാൻ പറയില്ല. ഇന്നത്തെ വില ഔദ്യോഗിക ലിസ്റ്റിംഗിൽ കാണാം.',
       noPrice:
         'ഈ ഇനത്തിന് ഔദ്യോഗിക ലിസ്റ്റിംഗിൽ ഇതുവരെ വില പ്രസിദ്ധീകരിച്ചിട്ടില്ല.',
       inStock: 'ഇന്ന് ഔദ്യോഗിക സ്റ്റോറിൽ ഇത് ലഭ്യമാണ്.',
+      stockStale:
+        'നിലവിലെ ലഭ്യത ഔദ്യോഗിക ലിസ്റ്റിംഗ് ആണ് നിർണ്ണയിക്കുന്നത് — ഓർഡർ ചെയ്യുന്നതിന് മുൻപ് അതിൽ പരിശോധിക്കുക.',
       outOfStock:
         'ഔദ്യോഗിക സ്റ്റോർ ഇത് ഇപ്പോൾ ലഭ്യമല്ലെന്ന് കാണിക്കുന്നു. ലിസ്റ്റിംഗ് തന്നെയാണ് അവസാന വാക്ക്; യാത്രയ്ക്ക് മുമ്പ് പരിശോധിക്കൂ.',
       size: 'പായ്ക്ക് വലിപ്പം: {size}.',
@@ -148,6 +160,7 @@ export const assistantCopy: Record<Locale, AssistantCopy> = {
         'കുടുംബത്തെ എളുപ്പത്തിൽ ബന്ധപ്പെടാൻ വാട്സ്ആപ്പ് ആണ് വഴി. ഇമെയിലും ലഭ്യമാണ്; രണ്ട് ലിങ്കുകളും ഓരോ പേജിന്റെയും ഫൂട്ടറിലുണ്ട്.',
       notFound:
         'അത് നിലവിലെ കാറ്റലോഗിലെ ഒരു ഉൽപ്പന്നവുമായി എനിക്ക് ചേർക്കാനായില്ല. ഉൽപ്പന്നത്തിന്റെ പേരോ ഹെയർ കെയർ, ബേബി കെയർ, പൗഡറുകൾ തുടങ്ങിയ വിഭാഗമോ പരീക്ഷിക്കൂ, അല്ലെങ്കിൽ താഴെയുള്ള നിർദ്ദേശങ്ങളിൽ ഒന്ന് തിരഞ്ഞെടുക്കൂ.',
+      checkListing: 'വിലയും ലഭ്യതയും ഔദ്യോഗിക ലിസ്റ്റിംഗിൽ',
       seeListing: 'ഔദ്യോഗിക ലിസ്റ്റിംഗ് തുറക്കൂ',
       category: '{category} വിഭാഗത്തിൽ: {list}.',
       more: 'കൂടാതെ: {list}.',
@@ -168,12 +181,16 @@ export const assistantCopy: Record<Locale, AssistantCopy> = {
     chips: ['हेयर ऑइल', 'बेबी केयर', 'शैम्पू', 'कीमतें', 'डिलीवरी और वापसी'],
     answers: {
       greet:
-        'नमस्ते। मैं वर्तमान मरियास नैचुरल्स कैटलॉग के किसी भी उत्पाद का आधिकारिक पैक आकार, कीमत, उपलब्धता और लिस्टिंग में लिखा उपयोग बता सकता हूँ। आप क्या जानना चाहेंगे?',
+        'नमस्ते। मैं वर्तमान मरियास नैचुरल्स कैटलॉग के किसी भी उत्पाद का आधिकारिक पैक आकार, लिस्टिंग में बताया गया उपयोग और मौजूदा कीमत व उपलब्धता कहाँ देखें — यह बता सकता हूँ। आप क्या जानना चाहेंगे?',
       found: '{summary}',
       price: 'आधिकारिक लिस्टिंग पर कीमत {price} है।',
+      priceStale:
+        'मेरे पास स्टोर की एक पुरानी तस्वीर (स्नैपशॉट) ही है, इसलिए मैं कीमत नहीं बताऊँगा। आज की कीमत आधिकारिक लिस्टिंग पर देखें।',
       noPrice:
         'इस वस्तु के लिए आधिकारिक लिस्टिंग पर अभी कीमत प्रकाशित नहीं है।',
       inStock: 'यह आज आधिकारिक स्टोर पर उपलब्ध है।',
+      stockStale:
+        'मौजूदा उपलब्धता आधिकारिक लिस्टिंग से तय होती है — ऑर्डर से पहले वहीं देखें।',
       outOfStock:
         'आधिकारिक स्टोर इसे अभी अनुपलब्ध दिखाता है। लिस्टिंग ही अंतिम प्रमाण है; जाने से पहले जाँचें।',
       size: 'पैक आकार: {size}।',
@@ -196,6 +213,7 @@ export const assistantCopy: Record<Locale, AssistantCopy> = {
         'परिवार से संपर्क का सबसे तेज़ रास्ता व्हाट्सएप है। ईमेल भी उपलब्ध है; दोनों लिंक हर पृष्ठ के फुटर में हैं।',
       notFound:
         'मैं इसे वर्तमान कैटलॉग के किसी उत्पाद से नहीं जोड़ सका। उत्पाद का नाम, या हेयर केयर, बेबी केयर, पाउडर जैसी श्रेणी आज़माएँ, या नीचे दिए सुझावों में से चुनें।',
+      checkListing: 'कीमत और उपलब्धता आधिकारिक लिस्टिंग पर',
       seeListing: 'आधिकारिक लिस्टिंग खोलें',
       category: '{category} में: {list}।',
       more: 'ये भी उपलब्ध: {list}।',
@@ -222,12 +240,16 @@ export const assistantCopy: Record<Locale, AssistantCopy> = {
     ],
     answers: {
       greet:
-        'வணக்கம். தற்போதைய மரியாஸ் நேச்சுரல்ஸ் பட்டியலில் உள்ள எந்தத் தயாரிப்பின் அதிகாரப்பூர்வ அளவு, விலை, இருப்பு, பட்டியல் கூறும் பயன்பாடு ஆகியவற்றைச் சொல்ல முடியும். என்ன அறிய விரும்புகிறீர்கள்?',
+        'வணக்கம். தற்போதைய மரியாஸ் நேச்சுரல்ஸ் பட்டியலில் உள்ள எந்தத் தயாரிப்பின் அதிகாரப்பூர்வ அளவு, பட்டியலில் சொல்லப்படும் பயன், தற்போதைய விலையையும் கிடைக்கும் நிலையையும் எங்கே பார்க்க வேண்டும் என்பதைச் சொல்ல முடியும். என்ன தெரிந்து கொள்ள விரும்புகிறீர்கள்?',
       found: '{summary}',
       price: 'அதிகாரப்பூர்வ பட்டியல் விலை {price}.',
+      priceStale:
+        'என்னிடம் கடையின் பழைய நிலைப்பதிவு மட்டுமே உள்ளது, எனவே விலையைச் சொல்லமாட்டேன். இன்றைய விலை அதிகாரப்பூர்வப் பட்டியலில் உள்ளது.',
       noPrice:
         'இந்தப் பொருளுக்கு அதிகாரப்பூர்வ பட்டியலில் இன்னும் விலை வெளியிடப்படவில்லை.',
       inStock: 'இன்று அதிகாரப்பூர்வ கடையில் இது இருப்பில் உள்ளது.',
+      stockStale:
+        'தற்போதைய கிடைக்கும் நிலையை அதிகாரப்பூர்வப் பட்டியலே தீர்மானிக்கிறது — ஆர்டர் செய்வதற்கு முன் அதில் பார்க்கவும்.',
       outOfStock:
         'அதிகாரப்பூர்வ கடை இதை இப்போது கிடைக்காததாகக் காட்டுகிறது. பட்டியலே இறுதி ஆதாரம்; புறப்படும் முன் சரிபார்க்கவும்.',
       size: 'பாக் அளவு: {size}.',
@@ -250,6 +272,7 @@ export const assistantCopy: Record<Locale, AssistantCopy> = {
         'குடும்பத்தைத் தொடர்பு கொள்ள எளிதான வழி வாட்ஸ்அப். மின்னஞ்சலும் உள்ளது; இரண்டு இணைப்புகளும் ஒவ்வொரு பக்கத்தின் அடிக்குறிப்பில் உள்ளன.',
       notFound:
         'அதை தற்போதைய பட்டியலில் உள்ள தயாரிப்புடன் இணைக்க முடியவில்லை. தயாரிப்பின் பெயரோ, ஹேர் கேர், குழந்தை பராமரிப்பு, பொடிகள் போன்ற வகையோ முயற்சிக்கவும், அல்லது கீழே உள்ள பரிந்துரைகளில் ஒன்றைத் தேர்ந்தெடுக்கவும்.',
+      checkListing: 'விலையும் கிடைக்கும் நிலையும் அதிகாரப்பூர்வப் பட்டியலில்',
       seeListing: 'அதிகாரப்பூர்வ பட்டியலைத் திற',
       category: '{category} இல்: {list}.',
       more: 'மேலும்: {list}.',
@@ -276,11 +299,15 @@ export const assistantCopy: Record<Locale, AssistantCopy> = {
     ],
     answers: {
       greet:
-        'ನಮಸ್ಕಾರ. ಪ್ರಸ್ತುತ ಮರಿಯಾಸ್ ನ್ಯಾಚುರಲ್ಸ್ ಪಟ್ಟಿಯಲ್ಲಿರುವ ಯಾವುದೇ ಉತ್ಪನ್ನದ ಅಧಿಕೃತ ಪ್ಯಾಕ್ ಗಾತ್ರ, ಬೆಲೆ, ಲಭ್ಯತೆ ಮತ್ತು ಪಟ್ಟಿ ಹೇಳುವ ಬಳಕೆಯನ್ನು ತಿಳಿಸಬಲ್ಲೆ. ಏನು ತಿಳಿಯಬೇಕು?',
+        'ನಮಸ್ಕಾರ. ಪ್ರಸ್ತುತ ಮರಿಯಾಸ್ ನ್ಯಾಚುರಲ್ಸ್ ಪಟ್ಟಿಯಲ್ಲಿರುವ ಯಾವುದೇ ಉತ್ಪನ್ನದ ಅಧಿಕೃತ ಪ್ಯಾಕ್ ಗಾತ್ರ, ಪಟ್ಟಿಯಲ್ಲಿ ಹೇಳಿರುವ ಉಪಯೋಗ, ಮತ್ತು ಪ್ರಸ್ತುತ ಬೆಲೆ ಹಾಗೂ ಲಭ್ಯತೆಯನ್ನು ಎಲ್ಲಿ ನೋಡಬೇಕು ಎಂಬುದನ್ನು ನಾನು ಹೇಳಬಲ್ಲೆ. ನೀವು ಏನನ್ನು ತಿಳಿಯಲು ಬಯಸುತ್ತೀರಿ?',
       found: '{summary}',
       price: 'ಅಧಿಕೃತ ಪಟ್ಟಿಯ ಬೆಲೆ {price}.',
+      priceStale:
+        'ನನ್ನ ಬಳಿ ಅಂಗಡಿಯ ಹಳೆಯ ಸ್ನ್ಯಾಪ್‌ಶಾಟ್ ಮಾತ್ರ ಇದೆ, ಆದ್ದರಿಂದ ಬೆಲೆ ಹೇಳುವುದಿಲ್ಲ. ಇಂದಿನ ಬೆಲೆ ಅಧಿಕೃತ ಪಟ್ಟಿಯಲ್ಲಿದೆ.',
       noPrice: 'ಈ ವಸ್ತುವಿಗೆ ಅಧಿಕೃತ ಪಟ್ಟಿಯಲ್ಲಿ ಇನ್ನೂ ಬೆಲೆ ಪ್ರಕಟವಾಗಿಲ್ಲ.',
       inStock: 'ಇಂದು ಅಧಿಕೃತ ಅಂಗಡಿಯಲ್ಲಿ ಇದು ಲಭ್ಯವಿದೆ.',
+      stockStale:
+        'ಪ್ರಸ್ತುತ ಲಭ್ಯತೆಯನ್ನು ಅಧಿಕೃತ ಪಟ್ಟಿಯೇ ನಿರ್ಧರಿಸುತ್ತದೆ — ಆರ್ಡರ್ ಮಾಡುವ ಮೊದಲು ಅದರಲ್ಲಿ ನೋಡಿ.',
       outOfStock:
         'ಅಧಿಕೃತ ಅಂಗಡಿ ಇದನ್ನು ಸದ್ಯ ಲಭ್ಯವಿಲ್ಲ ಎಂದು ತೋರಿಸುತ್ತದೆ. ಪಟ್ಟಿಯೇ ಅಂತಿಮ ಆಧಾರ; ಹೊರಡುವ ಮೊದಲು ಪರಿಶೀಲಿಸಿ.',
       size: 'ಪ್ಯಾಕ್ ಗಾತ್ರ: {size}.',
@@ -303,6 +330,7 @@ export const assistantCopy: Record<Locale, AssistantCopy> = {
         'ಕುಟುಂಬವನ್ನು ಸಂಪರ್ಕಿಸಲು ಸುಲಭ ದಾರಿ ವಾಟ್ಸಪ್. ಇಮೇಲ್ ಸಹ ಇದೆ; ಎರಡೂ ಕೊಂಡಿಗಳು ಪ್ರತಿ ಪುಟದ ಪಾದದಲ್ಲಿವೆ.',
       notFound:
         'ಅದನ್ನು ಪ್ರಸ್ತುತ ಪಟ್ಟಿಯ ಉತ್ಪನ್ನಕ್ಕೆ ಹೊಂದಿಸಲಾಗಲಿಲ್ಲ. ಉತ್ಪನ್ನದ ಹೆಸರು, ಅಥವಾ ಹೇರ್ ಕೇರ್, ಮಗು ಆರೈಕೆ, ಪುಡಿಗಳಂತಹ ವರ್ಗವನ್ನು ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಕೆಳಗಿನ ಸಲಹೆಗಳಲ್ಲಿ ಒಂದನ್ನು ಆರಿಸಿ.',
+      checkListing: 'ಬೆಲೆ ಮತ್ತು ಲಭ್ಯತೆ ಅಧಿಕೃತ ಪಟ್ಟಿಯಲ್ಲಿ',
       seeListing: 'ಅಧಿಕೃತ ಪಟ್ಟಿ ತೆರೆಯಿರಿ',
       category: '{category} ನಲ್ಲಿ: {list}.',
       more: 'ಇವೂ ಲಭ್ಯ: {list}.',

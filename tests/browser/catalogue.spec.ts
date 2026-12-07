@@ -279,22 +279,21 @@ test('legacy product image URLs are no longer served and metadata matches the de
       node.mainEntity?.['@type'] === 'Product',
   )?.mainEntity;
   if (product) {
-    // Product markup carries one offer, and that offer is the captured store
-    // listing with the store's own price — never an invented figure, never a
-    // purchase flow on this origin.
-    const offers = product.offers;
-    expect(offers['@type']).toBe('Offer');
-    expect(offers.url).toBe(
-      'https://www.mariyasnaturals.com/product/mariyas-herbal-hair-care-oil-200-ml/',
+    // Product markup describes the product truthfully and carries NO offer while
+    // the price snapshot cannot be refreshed (MN-SEO-005 §2). An `Offer` without
+    // a current price would be an unsupported assertion, and the price is not
+    // printed on the page either: the CTA sends the reader to the store for it.
+    expect(product.offers).toBeUndefined();
+    expect(product.name).toBeTruthy();
+    expect(product.sku).toBeTruthy();
+    expect(product.url).toContain('/en/products/');
+    await expect(page.locator('.products, main')).toContainText(
+      'View current price & buy online',
     );
-    expect(offers.priceCurrency).toBe('INR');
-    expect(offers.price).toBe('540.00');
-    expect(offers.seller.url).toBe('https://www.mariyasnaturals.com/');
-    // The number in the markup is printed on the page, with the date it was read.
-    await expect(page.locator('.purchase-price')).toContainText('₹540');
-    await expect(page.locator('.purchase-price time')).toHaveAttribute(
-      'datetime',
-      /^\d{4}-\d{2}-\d{2}$/,
+    // No monetary figure is published anywhere on the product page.
+    await expect(page.locator('main')).not.toContainText('₹');
+    await expect(page.locator('.purchase-price')).toContainText(
+      'official store shows the current price and availability',
     );
     for (const value of [product.image].flat())
       expect(value).toContain('/images/products/');
@@ -319,15 +318,24 @@ test('the hair-oil pillar answers the question and sends buyers to the store', a
   await page.goto('/en/hair-oil/');
   await expect(page.locator('h1')).toHaveCount(1);
   // The two pack sizes link to the exact store product pages, never to a cart.
+  // Since MN-TRACK-001 the purchase links also carry the site's attribution
+  // parameters, so the assertion compares origin + path and then checks the
+  // parameters are exactly the approved pair.
   const storeLinks = await page
     .locator('a[href^="https://www.mariyasnaturals.com/product/"]')
-    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
-  expect(storeLinks).toContain(
-    'https://www.mariyasnaturals.com/product/mariyas-herbal-hair-care-oil-200-ml/',
-  );
-  expect(storeLinks).toContain(
-    'https://www.mariyasnaturals.com/product/mariyas-herbal-hair-care-500-ml/',
-  );
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute('href') ?? ''),
+    );
+  const targets = storeLinks.map((href) => new URL(href));
+  const paths = targets.map((url) => url.pathname);
+  expect(paths).toContain('/product/mariyas-herbal-hair-care-oil-200-ml/');
+  expect(paths).toContain('/product/mariyas-herbal-hair-care-500-ml/');
+  for (const url of targets) {
+    expect(url.searchParams.get('mn_source')).toBe('static_in');
+    for (const key of url.searchParams.keys()) {
+      expect(['mn_source', 'mn_ref']).toContain(key);
+    }
+  }
   // The approved reviews travel with their attribution.
   for (const author of [
     'Pramod Kumar .M.S',

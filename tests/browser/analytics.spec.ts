@@ -154,3 +154,73 @@ test.describe('analytics (measurement disabled, page-local events only)', () => 
     expect(Object.keys(entry ?? {})).not.toContain('value');
   });
 });
+
+test.describe('attribution fields (MN-TRACK-001)', () => {
+  test('every event says where the visit started', async ({ page }) => {
+    await page.goto(PRODUCT_PATH);
+    const entry = await page.evaluate(() =>
+      (
+        window as unknown as { dataLayer: Array<Record<string, unknown>> }
+      ).dataLayer.find((item) => item.event === 'product_view'),
+    );
+    expect(entry?.origin_site).toBe('mariyasnaturals.in');
+    expect(entry?.mn_source).toBe('static_in');
+    expect(String(entry?.product_name ?? '')).not.toBe('');
+    expect(String(entry?.product_sku ?? '')).not.toBe('');
+  });
+
+  test('an outbound product click carries the tagged destination', async ({
+    page,
+  }) => {
+    await page.goto(PRODUCT_PATH);
+    await freezeNavigation(page);
+    await page.locator('a[data-outbound-product]').first().click();
+
+    const entry = (await page.evaluate(() =>
+      (
+        window as unknown as { dataLayer: Array<Record<string, unknown>> }
+      ).dataLayer.find((item) => item.event === 'outbound_product_click'),
+    )) as Record<string, unknown> | undefined;
+
+    expect(entry).toBeTruthy();
+    expect(entry?.origin_site).toBe('mariyasnaturals.in');
+    expect(entry?.mn_source).toBe('static_in');
+    const destination = String(entry?.destination_url);
+    expect(
+      destination.startsWith('https://www.mariyasnaturals.com/product/'),
+    ).toBe(true);
+    expect(destination).toContain('mn_source=static_in');
+  });
+
+  test('the recorded URL keeps campaign parameters and drops everything else', async ({
+    page,
+  }) => {
+    await page.goto('/en/');
+    await page.evaluate(() => {
+      const link = document.createElement('a');
+      link.href =
+        'https://www.mariyasnaturals.com/product/example/?utm_source=poster&email=someone%40example.com&mn_source=static_in#details';
+      link.textContent = 'probe';
+      link.setAttribute('data-outbound-store', '');
+      link.id = 'probe';
+      document.body.append(link);
+      window.addEventListener('click', (event) => event.preventDefault(), {
+        capture: true,
+      });
+    });
+    await page.locator('#probe').click();
+
+    const entry = (await page.evaluate(() =>
+      (
+        window as unknown as { dataLayer: Array<Record<string, unknown>> }
+      ).dataLayer.find((item) => item.event === 'outbound_store_click'),
+    )) as Record<string, unknown> | undefined;
+
+    const destination = String(entry?.destination_url);
+    expect(destination).toContain('utm_source=poster');
+    expect(destination).toContain('mn_source=static_in');
+    expect(destination).not.toContain('email');
+    expect(destination).not.toContain('example.com');
+    expect(destination).not.toContain('#');
+  });
+});

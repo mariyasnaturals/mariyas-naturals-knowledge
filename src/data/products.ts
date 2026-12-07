@@ -5,10 +5,13 @@ import data from '../../catalogue/media-manifest.json';
 import { approvedImage } from './media';
 import { visibilityOf, type ProductVisibility } from './product-visibility';
 import {
+  purchaseUrlFor,
   storeDestinations,
   storeOffer,
+  tagPurchaseUrl,
   type StoreOffer,
 } from './product-links';
+
 import type {
   CatalogueSource,
   ProductCategory,
@@ -163,8 +166,25 @@ export const products: readonly Product[] = catalogueProducts.filter(
   (product) => product.visibility === 'visible',
 );
 
-export const purchaseUrl = (product: Product): string | undefined =>
-  resolvePurchaseUrl(product, commerceConfig, storeDestinations);
+/**
+ * The customer-facing purchase link for a product.
+ *
+ * `resolvePurchaseUrl` returns the exact canonical store destination; this adds
+ * the `mn_source=static_in` attribution parameter (and the pack's `mn_ref`) so
+ * the store can recognise traffic that started here. The canonical URL itself is
+ * untouched: structured data, the sitemap and the source references keep reading
+ * `offer.url`.
+ */
+export const purchaseUrl = (product: Product): string | undefined => {
+  const destination = resolvePurchaseUrl(
+    product,
+    commerceConfig,
+    storeDestinations,
+  );
+  if (!destination) return undefined;
+  const offer = storeOffer(product.id);
+  return offer ? purchaseUrlFor(offer) : tagPurchaseUrl(destination);
+};
 /** The verified store record behind a product, when there is one. */
 export const offerFor = (product: Product): StoreOffer | undefined =>
   storeOffer(product.id);

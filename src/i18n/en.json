@@ -244,5 +244,7 @@
       "credential3": "Trade mark 5545594 · Class 5",
       "credential4": "10 free sale certificates"
     }
-  }
+  },
+  "buyCurrentPrice": "View current price & buy online",
+  "priceOnStore": "The official store shows the current price and availability for this pack size."
 }

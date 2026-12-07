@@ -11,6 +11,7 @@
 // a canonical `https://www.mariyasnaturals.com/product/<slug>/` URL, the record
 // gets no destination and the interface renders the unavailable state instead of
 // guessing a URL or falling back to the homepage.
+import { purchaseReference, tagPurchaseUrl } from './attribution';
 import data from '../../catalogue/media-manifest.json';
 import type { CatalogueSource } from './media-types';
 
@@ -123,3 +124,24 @@ export const formatStorePrice = (offer: StoreOffer): string => {
     maximumFractionDigits: Number.isInteger(major) ? 0 : offer.minorUnit,
   }).format(major);
 };
+
+/* ---------------------------------------------------------------------------
+   Attribution
+   ---------------------------------------------------------------------------
+   The rules and the constants live in `./attribution` so the tests, the
+   care-assistant chunk and the build can use them without pulling this module's
+   catalogue manifest along. This module only re-exports them and adds the one
+   thing that needs a captured offer: its tagged URL.
+   ------------------------------------------------------------------------- */
+
+export {
+  ORIGIN_SITE,
+  PURCHASE_SOURCE,
+  purchaseReference,
+  referenceForSlug,
+  tagPurchaseUrl,
+} from './attribution';
+
+/** Convenience: the tagged URL for a captured store offer. */
+export const purchaseUrlFor = (offer: StoreOffer): string =>
+  tagPurchaseUrl(offer.url, purchaseReference(offer.storeProductId));

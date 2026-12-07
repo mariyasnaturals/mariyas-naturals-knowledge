@@ -6,6 +6,7 @@ import {
   type ProductImage,
 } from './products';
 import { priceMajor, type StoreOffer } from './product-links';
+import { showNumericPrices } from './price-status';
 import type { Locale } from '../i18n';
 export const socialImage = (image: ProductImage | undefined, lang: Locale) =>
   image
@@ -32,16 +33,19 @@ export function collectionSchema(products: readonly Product[], lang: Locale) {
   };
 }
 /**
- * The offer a record actually has.
+ * The offer a record actually has — only while the price snapshot is current.
  *
  * Google's Product guidance asks for an offer, a review or a rating. This site
- * has no reviews of its own and will not invent one, so the offer is the only
- * honest route — and it is only published when the store record behind it was
- * captured: the exact product URL, the store's own price on the date it was
- * read, and the availability observed at the same moment. The page prints the
- * same price and the same date, so the markup can never claim more than a
- * reader can see. The seller is the store; this site never presents itself as
- * the merchant.
+ * has no reviews of its own and will not invent one, and while the recorded
+ * snapshot cannot be refreshed it has no current price or availability either,
+ * so it publishes neither: an `Offer` without a truthful price would be exactly
+ * the unsupported assertion this release removes. The `Product` node itself
+ * stays (name, description, image, url, sku, brand) because those facts do not
+ * decay.
+ *
+ * Consequence, reported rather than hidden: product rich results (merchant
+ * listing / price snippets) are not eligible until an offer returns. That is
+ * the honest trade — a missing rich result costs less than a wrong price.
  */
 export function offerSchema(offer: StoreOffer) {
   return {
@@ -74,7 +78,7 @@ export function productSchema(product: Product, lang: Locale) {
       ...(product.images.main
         ? { image: absoluteUrl(product.images.main.src) }
         : {}),
-      ...(offer ? { offers: offerSchema(offer) } : {}),
+      ...(offer && showNumericPrices ? { offers: offerSchema(offer) } : {}),
     },
   };
 }

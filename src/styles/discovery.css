@@ -634,6 +634,18 @@
     padding-bottom: 0;
   }
 
+  /* Below 600 px the care trigger floats one row higher (see
+     care-assistant.css), so the page reserves that second row too. */
+  @media (max-width: 599.98px) {
+    body {
+      padding-bottom: calc(var(--chrome-height) + 3.2rem + 3.4rem);
+    }
+
+    body:has(.landing) {
+      padding-bottom: 0;
+    }
+  }
+
   .mobile-chrome {
     display: block;
   }

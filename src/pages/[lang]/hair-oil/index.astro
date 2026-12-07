@@ -21,6 +21,7 @@ import { collectionPath } from '../../../data/collections';
 import { storeLinks } from '../../../data/store';
 import { hairOilEditions, offerFor, purchaseUrl } from '../../../data/products';
 import { formatStorePrice } from '../../../data/product-links';
+import { showNumericPrices } from '../../../data/price-status';
 import { dictionaries, locales, type Locale } from '../../../i18n';
 
 export function getStaticPaths() {
@@ -49,6 +50,7 @@ const editions = hairOilEditions.map((product) => {
     productId: product.id,
     storeProductId: String(product.sources[0]!.id),
     sku: offer?.sku,
+    name: product.name.en,
     href: purchaseUrl(product),
     price: offer ? formatStorePrice(offer) : '',
     recorded: offer
@@ -113,7 +115,7 @@ const storeHrefs = {
               <li class="pillar__size">
                 <p class="pillar__size-volume">{size.volume}</p>
                 <p class="pillar__size-note">{size.note}</p>
-                {edition?.price && (
+                {showNumericPrices && edition?.price && (
                   <p class="pillar__size-price">
                     <strong>{edition.price}</strong>{' '}
                     <span>
@@ -126,6 +128,11 @@ const storeHrefs = {
                     </span>
                   </p>
                 )}
+                {!showNumericPrices && edition?.href && (
+                  <p class="pillar__size-price pillar__size-price--live">
+                    {t.priceOnStore}
+                  </p>
+                )}
                 <a
                   class="pillar__buy"
                   href={edition?.href ?? size.href}
@@ -134,6 +141,7 @@ const storeHrefs = {
                   data-product-id={edition?.productId}
                   data-product-store-id={edition?.storeProductId}
                   data-product-sku={edition?.sku}
+                  data-product-name={edition?.name}
                   data-product-lang={lang}
                   aria-label={`${size.volume} — ${copy.ctaLabel}`}
                 >

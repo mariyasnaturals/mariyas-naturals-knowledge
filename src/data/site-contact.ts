@@ -6,11 +6,30 @@
  * and the UI degrades to an honest "to be confirmed" state instead of a guess.
  */
 
-/** Exactly one primary WhatsApp number. Never render a second one. */
+/**
+ * Exactly one primary WhatsApp number. Never render a second one.
+ *
+ * The footer link carries a short source reference in the pre-filled message
+ * (`MN-IN`, `MN-IN-200ML`, `MN-IN-500ML`) so customer care can tell which page a
+ * conversation started from without asking the customer. The reference is a
+ * constant naming a page or a pack — never a customer detail — and the number,
+ * the destination and the channel are unchanged.
+ */
+export const WHATSAPP_NUMBER = '919048888394';
+
+export const whatsappMessage = (reference = 'MN-IN') =>
+  `Hello Mariyas Naturals, I came from your website. Reference: ${reference}`;
+
+/** Build the wa.me link for a page or pack reference. */
+export const whatsappLink = (reference = 'MN-IN') =>
+  `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(whatsappMessage(reference))}`;
+
 export const whatsapp = Object.freeze({
   display: '+91 90488 88 394',
-  /** wa.me requires the international number with no spaces or plus sign. */
-  href: 'https://wa.me/919048888394',
+  /** Bare number link, kept for places that must not pre-fill anything. */
+  href: `https://wa.me/${WHATSAPP_NUMBER}`,
+  /** What the footer renders: the same number, with the source reference. */
+  footerHref: whatsappLink('MN-IN'),
   verifiedOn: '2026-11-16',
   evidence:
     'Official store contact blurb and phone block both list "Whatsapp: +91 90488 88 394" (the +91 90488 88 395 line is the order line and is linked separately).',

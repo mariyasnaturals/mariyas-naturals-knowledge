@@ -45,6 +45,7 @@ const storeSku = product.sku ?? undefined;
           data-product-id={product.id}
           data-product-store-id={String(product.storeProductId)}
           data-product-sku={storeSku}
+          data-product-name={product.name.en}
           data-product-lang={lang}
         >
           {t.buy}

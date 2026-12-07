@@ -128,12 +128,21 @@ if (existsSync(DIST)) {
       /href="(https:\/\/www\.mariyasnaturals\.com\/product\/[^"]+)"/g,
     )) {
       outboundLinks += 1;
-      if (!CANONICAL.test(match[1]))
-        fail(route, `non-canonical store product link ${match[1]}`);
-      if (RETIRED.test(match[1]))
-        fail(route, `retired store address linked: ${match[1]}`);
-      if (!seen.has(match[1]))
-        fail(route, `store link not in the captured catalogue: ${match[1]}`);
+      // Since MN-TRACK-001 a customer-facing purchase link may carry the site's
+      // own attribution parameters; the destination itself must still be the
+      // exact captured product URL, so the comparison is done on origin+path.
+      const href = match[1].replaceAll('&amp;', '&');
+      const parsed = new URL(href);
+      const canonicalHref = parsed.origin + parsed.pathname;
+      for (const key of parsed.searchParams.keys())
+        if (!['mn_source', 'mn_ref'].includes(key))
+          fail(route, `unapproved parameter "${key}" on ${href}`);
+      if (!CANONICAL.test(canonicalHref))
+        fail(route, `non-canonical store product link ${href}`);
+      if (RETIRED.test(canonicalHref))
+        fail(route, `retired store address linked: ${href}`);
+      if (!seen.has(canonicalHref))
+        fail(route, `store link not in the captured catalogue: ${href}`);
     }
     if (/\/product\/mariyas-hair-oil-(?:200ml|500ml|1-ltr)\//.test(text))
       fail(route, 'retired store address appears in the page');
@@ -153,7 +162,7 @@ if (existsSync(DIST)) {
         continue;
       }
       const text = readFileSync(page, 'utf8');
-      if (!text.includes(`href="${row.storeUrl}"`))
+      if (!text.includes(`href="${row.storeUrl}`))
         fail(row.slug, `${lang} page does not link ${row.storeUrl}`);
       const heading = text.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? '';
       if (!heading.includes(row.name.split('–')[0].trim().slice(0, 12)))

@@ -101,14 +101,26 @@ test('the built product page offers, prices and links the same listing', () => {
     html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1],
   )['@graph'];
   const page = graph.find((node) => node['@type'] === 'ItemPage');
-  const offers = page.mainEntity.offers;
-  assert.equal(offers['@type'], 'Offer');
-  assert.equal(offers.url, listing);
-  assert.equal(offers.priceCurrency, 'INR');
-  assert.equal(offers.price, '540.00');
-  assert.equal(offers.seller.url, 'https://www.mariyasnaturals.com/');
-  // The number in the markup is the number on the page.
-  assert.ok(html.includes('₹540'), 'the visible page does not print the price');
+  // Product facts stay; the price does not. While the snapshot is stale the page
+  // publishes no `Offer`, because an offer without a current price is an
+  // assertion the owner cannot support (MN-SEO-005 §2).
+  assert.equal(page.mainEntity['@type'], 'Product');
+  assert.equal(page.mainEntity.offers, undefined);
+  assert.ok(page.mainEntity.name, 'the product lost its name');
+  assert.ok(page.mainEntity.sku, 'the product lost its sku');
+  assert.ok(
+    html.includes('View current price &amp; buy online') ||
+      html.includes('View current price & buy online'),
+    'the purchasing section does not send the reader to the store for the price',
+  );
+  assert.ok(
+    !/₹\s?\d/.test(html),
+    'a monetary figure is still printed on a page whose price cannot be re-verified',
+  );
+  assert.ok(
+    html.includes('official store shows the current price and availability'),
+    'the page does not say where the current price lives',
+  );
 });
 
 test('a product without a captured destination renders the unavailable state', () => {
