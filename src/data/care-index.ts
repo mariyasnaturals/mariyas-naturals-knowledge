@@ -8,6 +8,7 @@
  */
 import knowledge from '../../catalogue/care-knowledge-public.json';
 import { isPubliclyVisibleSlug } from './product-visibility';
+import { referenceForSlug, tagPurchaseUrl } from './attribution';
 
 export interface CareProduct {
   id: string;
@@ -58,7 +59,7 @@ export const careProducts: readonly CareProduct[] = data.products
     name: product.name,
     category: product.category,
     packSize: product.packSize,
-    storeUrl: product.storeUrl,
+    storeUrl: tagPurchaseUrl(product.storeUrl, referenceForSlug(product.slug)),
     inStock: product.inStock,
     prices: product.prices,
     summary: product.summary,

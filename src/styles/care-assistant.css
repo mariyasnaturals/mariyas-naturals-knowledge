@@ -67,6 +67,50 @@
   }
 }
 
+/* --------------------------------------------------------------------------
+   Narrow phones: icon only
+   --------------------------------------------------------------------------
+   A long translated label ("Chat with Mariyas", "മരിയാസിനോട് സംസാരിക്കൂ",
+   "ಮರಿಯಾಸ್ ಜೊತೆ ಮಾತನಾಡಿ") can be wider than the space left of the gold shop
+   pill and then the two fixed controls touch. Below 480 px the trigger keeps its
+   icon, drops the visible label and stays a 46 px round button, which leaves the
+   purchasing CTA the whole right half of the bar.
+
+   The label is *visually* hidden, not removed: it is still the button's
+   accessible name in every language, and it still shows from 600 px up.
+
+   Why 600 and not 480: the gold pill is itself 210–260 px wide once its own
+   label is translated (Tamil "…வாங்குங்கள்", Kannada "…ಖರೀದಿಸಿ", Malayalam
+   "…വാങ്ങുക"), and the trigger's label is 170–245 px. At 480 px the two labels
+   leave a 1 px gap in Malayalam and a 33 px overlap in Tamil, so the compact
+   button has to hold until both fit with real space between them.
+   ========================================================================== */
+@media (max-width: 599.98px) {
+  .care-trigger {
+    width: 46px;
+    height: 46px;
+    min-height: 46px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    /* One row higher: the gold pill keeps the row above the bar to itself, so
+       the two controls cannot meet however wide a translated label gets. */
+    bottom: calc(var(--chrome-height) + 4rem);
+  }
+
+  .care-trigger__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 /* Keep the trigger out of the way of the printed page. */
 @media print {
   .care-trigger {
@@ -370,6 +414,14 @@
 @media (max-width: 859px) {
   .lg-footer__bottom {
     padding-bottom: calc(0.7rem + 3.1rem);
+  }
+}
+
+/* Below 600 px the trigger occupies a second row above the gold pill, so the
+   footer's closing row and the page body reserve that row as well. */
+@media (max-width: 599.98px) {
+  .lg-footer__bottom {
+    padding-bottom: calc(0.7rem + 3.1rem + 3.4rem);
   }
 }
 

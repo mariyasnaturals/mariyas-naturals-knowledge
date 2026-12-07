@@ -228,6 +228,11 @@ function approvedPublic(root) {
     brand.social.ogLogo.path,
   ];
   for (const path of derivedBrand) expected.set(path.slice(1), null);
+  // Awards and certification derivatives are rebuilt from owner originals by
+  // scripts/build-evidence-media.mjs and recorded with their own hashes.
+  const evidence = json(resolve(root, 'src/data/evidence-assets.json'));
+  for (const variant of evidence.items.flatMap((item) => item.variants))
+    expected.set(variant.path.slice(1), variant.sha256);
   if (expected.size === 0) throw new Error('Media inventory is incomplete');
   const files = tree(resolve(root, 'public'));
   for (const [path, data] of files) {
@@ -280,15 +285,30 @@ function approvedPublic(root) {
 
 export function assertPreviewCommerce(config, destinations) {
   /**
-   * The static site is a discovery surface: it links out to the live store and
-   * never implements a cart, checkout or payment flow of its own.
+   * The static site is a discovery surface: it links *out* to the official store
+   * and never implements a cart, checkout or payment flow of its own.
+   *
+   * Linking is the point of the site, so the check is not "no links"; it is
+   * "every link leaves this origin and lands on a canonical store product page",
+   * plus the in-page scan below, which rejects an embedded form or card field.
    */
-  assert.equal(config.enabled, false, 'No purchase flow may be built in');
   assert.equal(
-    Object.keys(destinations).length,
-    0,
-    'No in-site purchase destinations are permitted',
+    config.baseUrl,
+    'https://www.mariyasnaturals.com',
+    'Purchases are completed on the official store and nowhere else',
   );
+  for (const [id, destination] of Object.entries(destinations ?? {})) {
+    assert.equal(
+      destination?.verified,
+      true,
+      `${id}: unverified purchase destination`,
+    );
+    assert.match(
+      String(destination?.url ?? ''),
+      /^https:\/\/www\.mariyasnaturals\.com\/product\/[a-z0-9][a-z0-9-]*\/$/,
+      `${id}: destination is not a canonical store product URL`,
+    );
+  }
 }
 
 export function previewInventory(

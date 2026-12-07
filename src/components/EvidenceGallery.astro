@@ -1,0 +1,130 @@
+---
+/**
+ * Responsive figure grid for the awards page.
+ *
+ * Server-rendered: every photograph is a real <img> inside a real <figure> with
+ * its caption in <figcaption>, so the page is crawlable and readable without
+ * JavaScript. The link points at the full-size WebP; the shared MediaViewer
+ * intercepts the click and opens the accessible viewer instead.
+ */
+import { photoAsset, type GalleryPhoto } from '../data/awards-gallery';
+import type { Locale } from '../i18n';
+
+interface Props {
+  photos: readonly GalleryPhoto[];
+  lang: Locale;
+  hint: string;
+}
+
+const { photos, lang, hint } = Astro.props;
+
+const srcset = (variants: readonly { width: number; path: string }[]) =>
+  variants.map((variant) => `${variant.path} ${variant.width}w`).join(', ');
+---
+
+<div class="ev-gallery" data-evidence-gallery>
+  <p class="ev-gallery__hint">{hint}</p>
+  <ul class="ev-gallery__grid">
+    {photos.map((photo) => {
+      const asset = photoAsset(photo.id);
+      const caption = photo.caption[lang];
+      const alt = photo.alt[lang];
+      return (
+        <li class="ev-gallery__item">
+          <figure class="ev-card">
+            <a
+              class="ev-card__frame"
+              href={asset.full}
+              data-viewer-open
+              data-viewer-src={asset.full}
+              data-viewer-srcset={srcset(asset.variants)}
+              data-viewer-width={asset.naturalWidth}
+              data-viewer-height={asset.naturalHeight}
+              data-viewer-caption={caption}
+              data-viewer-type="photo"
+            >
+              <img
+                src={asset.thumb}
+                srcset={srcset(asset.variants)}
+                sizes="(min-width: 1080px) 22vw, (min-width: 720px) 30vw, 45vw"
+                width={asset.variants[0].width}
+                height={asset.variants[0].height}
+                alt={alt}
+                loading="lazy"
+                decoding="async"
+              />
+            </a>
+            <figcaption class="ev-card__caption">{caption}</figcaption>
+          </figure>
+        </li>
+      );
+    })}
+  </ul>
+</div>
+
+<style>
+  .ev-gallery__hint {
+    margin: 0 0 0.9rem;
+    font-size: 0.9rem;
+    color: var(--lg-ink-mute);
+  }
+
+  .ev-gallery__grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(0.6rem, 1.6vw, 1.1rem);
+  }
+
+  @media (min-width: 720px) {
+    .ev-gallery__grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1080px) {
+    .ev-gallery__grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .ev-card {
+    margin: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .ev-card__frame {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    width: 100%;
+    overflow: hidden;
+    border: var(--lg-hairline);
+    border-radius: var(--lg-radius);
+    background: var(--lg-ivory-deep);
+    box-shadow: var(--lg-shadow-card);
+  }
+
+  .ev-card__frame:focus-visible {
+    outline: 3px solid var(--lg-botanical);
+    outline-offset: 3px;
+  }
+
+  .ev-card__frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .ev-card__caption {
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--lg-ink-soft);
+  }
+</style>

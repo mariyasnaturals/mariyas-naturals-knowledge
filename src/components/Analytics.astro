@@ -1,0 +1,540 @@
+---
+/**
+ * Measurement for the static site (MN-TRACK-002, corrected in MN-FINAL-001).
+ *
+ * ## One tag, one stream, one page_view
+ *
+ * The owner publishes GA4 property 564470913 with Measurement ID
+ * `G-1X77JJDQ9E` and a cross-domain container for the store. This component
+ * loads **gtag.js directly** with that ID — not `GTM-PSX2JPXX`, which belongs to
+ * the store and stays untouched. One tag means one `config` call and, because
+ * `send_page_view` is `false`, exactly one `page_view` per page: the one this
+ * file sends.
+ *
+ * ## Three gates before anything is measured
+ *
+ *  1. **Exact ID.** Only `PUBLISHED.measurementId` may switch measurement on. A
+ *     different — even well-formed — `G-` ID is ignored, so a stray environment
+ *     variable cannot point a release at another property.
+ *  2. **Host.** Only `mariyasnaturals.in` and `www.mariyasnaturals.in` send.
+ *     Staging, previews and the test runner are refused, so no automated or
+ *     staging traffic reaches the property. The local review flag
+ *     (`PUBLIC_ANALYTICS_DEBUG`) is honoured **only in a non-indexable build**,
+ *     so it can never appear in the production archive.
+ *  3. **Consent.** Before a choice, no tag is loaded, no request is made and no
+ *     cookie exists. Nothing that happened before the choice is remembered: there
+ *     is no event queue to replay. On the first "allow", the *current* page view
+ *     (and the current product view, on a product page) is recorded once, and
+ *     measurement starts from there.
+ *
+ * Withdrawal sends `consent update {analytics_storage: denied}`, deletes the
+ * analytics cookies and stops dispatch. Granting again restores
+ * `analytics_storage: granted` on the *same* tag — no second tag, no
+ * second `page_view`. Advertising signals are denied in every state and are
+ * never switched on.
+ *
+ * ## Events
+ *
+ *   page_view             { page_type, page_location }
+ *   product_view          { product_id, product_store_id, product_sku, product_name }
+ *   outbound_product_click{ product_id, product_store_id, product_sku, product_name,
+ *                           mn_ref, link_url, destination_url }
+ *   outbound_store_click  { mn_ref, link_url, destination_url }
+ *   whatsapp_click        { link_type: 'whatsapp', destination_url }
+ *   language_select       { target_language }
+ *   outbound_click        { link_url, destination_url, link_host }
+ *
+ * Every event carries `origin_site`, `mn_source`, `page_language`, `page_path`
+ * and a sanitized `page_location`. `mn_ref` is a separate, validated parameter on
+ * the two click events, not only a fragment inside `destination_url`.
+ *
+ * Clicks are never purchases: nothing here sends `transaction_id`, `value`,
+ * `currency` or an e-commerce payload, and no form text is ever read.
+ */
+import { site } from '../config/site';
+import {
+  ACTIVATION,
+  MEASUREMENT_ID_PATTERN,
+  PUBLISHED,
+} from '../data/analytics-config';
+import { consentCopy } from '../data/consent';
+import type { Locale } from '../i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const lang = Astro.props.lang ?? 'en';
+const supplied = (import.meta.env.PUBLIC_ANALYTICS_MEASUREMENT_ID ?? '').trim();
+/**
+ * Only the exact approved identifier may measure. A valid-looking but different
+ * `G-` ID is treated as unmeasured rather than trusted.
+ */
+const measurementId =
+  ACTIVATION.approved &&
+  MEASUREMENT_ID_PATTERN.test(supplied) &&
+  supplied === PUBLISHED.measurementId
+    ? supplied
+    : '';
+const enabled = measurementId !== '';
+/**
+ * Local review only. A production release is indexable, and an indexable build
+ * ignores this flag entirely, so the archive can never carry it.
+ */
+const debug =
+  import.meta.env.PUBLIC_ANALYTICS_DEBUG === 'true' && !site.indexable;
+const copy = consentCopy[lang];
+const crossDomain = [...PUBLISHED.crossDomain];
+const privacyHref = `/${lang}/privacy/`;
+---
+
+{enabled && (
+  <section
+    class="consent"
+    data-analytics-consent
+    role="dialog"
+    aria-modal="false"
+    aria-labelledby="consent-title"
+    aria-describedby="consent-body"
+    hidden
+  >
+    <div class="consent__inner lg-shell">
+      <p class="consent__title" id="consent-title">
+        {copy.title}
+      </p>
+      <p class="consent__body" id="consent-body">
+        {copy.body}{' '}
+        <a class="consent__link" href={privacyHref}>
+          {copy.policyLink}
+        </a>
+      </p>
+      <div class="consent__actions">
+        <button
+          type="button"
+          class="lg-btn lg-btn--sm lg-btn--gold"
+          data-consent-accept
+        >
+          {copy.accept}
+        </button>
+        <button type="button" class="lg-btn lg-btn--sm" data-consent-reject>
+          {copy.reject}
+        </button>
+      </div>
+    </div>
+  </section>
+)}
+
+<script
+  is:inline
+  define:vars={{ measurementId, enabled, debug, crossDomain, copy }}
+>
+  (() => {
+    const ORIGIN_SITE = 'mariyasnaturals.in';
+    const MN_SOURCE = 'static_in';
+    const SITE_HOSTS = ['mariyasnaturals.in', 'www.mariyasnaturals.in'];
+    const CONSENT_KEY = 'mariyas-analytics-consent';
+    const CONSENT_VERSION = 1;
+
+    const state = {
+      measurementId,
+      enabled,
+      allowed: false,
+      consent: 'unknown',
+      tagLoaded: false,
+      /** Events actually handed to gtag, or recorded locally when unmeasured. */
+      events: [],
+      /** Pre-consent (or post-withdrawal) interactions deliberately discarded. */
+      dropped: 0,
+      /** True once the current page view has been recorded for this page. */
+      sentInitial: false,
+    };
+    window.mariyasAnalytics = state;
+    window.dataLayer = window.dataLayer || [];
+
+    const banner = document.querySelector('[data-analytics-consent]');
+    const settingsButtons = Array.from(
+      document.querySelectorAll('[data-consent-open]'),
+    );
+    const root = document.documentElement;
+
+    const pageLanguage = document.documentElement.lang || 'en';
+    const pagePath = location.pathname;
+
+    /* ------------------------------------------------------------ sanitising */
+
+    /** The only attribution value this site ever sets. */
+    const ALLOWED_SOURCE = 'static_in';
+    /** Pack references, exactly as the resolver writes them. */
+    const MN_REF = /^MN-IN(-[A-Z0-9]{1,12})?$/;
+    /** A conservative campaign-parameter value: short, opaque, no separators. */
+    const UTM_VALUE = /^[A-Za-z0-9][A-Za-z0-9._~-]{0,63}$/;
+
+    /**
+     * Would this value carry something about a person? An address, a phone
+     * number, a token. Truncation is not protection, so a value like this is
+     * dropped rather than shortened.
+     */
+    const looksPersonal = (value) =>
+      /@|%40|mailto|tel:|\+/.test(value) ||
+      /\d[\s-]?\d[\s-]?\d[\s-]?\d[\s-]?\d[\s-]?\d/.test(value);
+
+    /**
+     * Reduce a URL to what is useful in a report and safe to store.
+     *
+     * Kept: the origin, a bounded path, `mn_source` (only when it is exactly
+     * `static_in`), a well-formed `mn_ref`, and short opaque `utm_*` values.
+     * Dropped: everything else in the query, the fragment, any `mailto:`/`tel:`
+     * address, the WhatsApp number and the WhatsApp message text.
+     *
+     * A URL that cannot be parsed returns an empty string — never the raw input.
+     */
+    const sanitizeUrl = (value) => {
+      if (!value) return '';
+      let url;
+      try {
+        url = new URL(value, location.origin);
+      } catch {
+        return '';
+      }
+      if (url.protocol === 'mailto:' || url.protocol === 'tel:')
+        return url.protocol;
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+
+      const kept = new URLSearchParams();
+      if (url.searchParams.get('mn_source') === ALLOWED_SOURCE) {
+        kept.set('mn_source', ALLOWED_SOURCE);
+      }
+      const ref = url.searchParams.get('mn_ref');
+      if (ref && MN_REF.test(ref)) kept.set('mn_ref', ref);
+      for (const [key, val] of url.searchParams) {
+        if (!/^utm_[a-z]{1,16}$/.test(key)) continue;
+        if (!UTM_VALUE.test(val) || looksPersonal(val)) continue;
+        kept.set(key, val);
+      }
+
+      // The messaging service is useful context; the number and the pre-filled
+      // message are not, and the message can contain anything the visitor typed.
+      const messaging =
+        url.hostname === 'wa.me' || url.hostname === 'api.whatsapp.com';
+      const path = messaging ? '/' : url.pathname.slice(0, 200);
+      const query = kept.toString();
+      return (url.origin + path + (query ? `?${query}` : '')).slice(0, 300);
+    };
+
+    /** The validated pack reference carried by a purchase link, if any. */
+    const referenceOf = (value) => {
+      try {
+        const ref = new URL(value, location.origin).searchParams.get('mn_ref');
+        return ref && MN_REF.test(ref) ? ref : '';
+      } catch {
+        return '';
+      }
+    };
+
+    /* --------------------------------------------------------------- consent */
+
+    state.allowed =
+      debug === true || SITE_HOSTS.includes(location.hostname.toLowerCase());
+
+    const readConsent = () => {
+      try {
+        const raw = localStorage.getItem(CONSENT_KEY);
+        if (!raw) return 'unknown';
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.version !== CONSENT_VERSION) return 'unknown';
+        return parsed.choice === 'granted' || parsed.choice === 'denied'
+          ? parsed.choice
+          : 'unknown';
+      } catch {
+        return 'unknown';
+      }
+    };
+
+    const writeConsent = (choice) => {
+      try {
+        localStorage.setItem(
+          CONSENT_KEY,
+          JSON.stringify({
+            version: CONSENT_VERSION,
+            choice,
+            decidedOn: new Date().toISOString().slice(0, 10),
+          }),
+        );
+      } catch {
+        /* storage can be unavailable; the in-memory choice still applies */
+      }
+    };
+
+    /** Remove the analytics cookies Google set, for the domains they may use. */
+    const clearAnalyticsCookies = () => {
+      const host = location.hostname;
+      const domains = ['', host, '.' + host, '.' + host.replace(/^www\./, '')];
+      const names = document.cookie
+        .split(';')
+        .map((entry) => entry.split('=')[0].trim())
+        .filter((name) => /^_g(a|id|at|cl|w)/.test(name));
+      for (const name of names) {
+        for (const domain of domains) {
+          document.cookie =
+            name +
+            '=; Max-Age=0; path=/' +
+            (domain ? '; domain=' + domain : '');
+        }
+      }
+    };
+
+    const hideBanner = () => {
+      if (!banner) return;
+      banner.hidden = true;
+      delete root.dataset.consentOpen;
+    };
+
+    const showBanner = (options = {}) => {
+      if (!banner || !enabled || !state.allowed) return;
+      banner.hidden = false;
+      root.dataset.consentOpen = 'true';
+      if (options.focus) {
+        const accept = banner.querySelector('[data-consent-accept]');
+        if (accept instanceof HTMLElement) accept.focus();
+      }
+    };
+
+    /* ------------------------------------------------------------------ tag */
+
+    const denyAds = () => ({
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+    });
+
+    /** Load the tag once, with automatic page views off and the linker set. */
+    const loadTag = () => {
+      if (state.tagLoaded) return false;
+      state.tagLoaded = true;
+
+      window.gtag =
+        window.gtag ||
+        function () {
+          window.dataLayer.push(arguments);
+        };
+
+      window.gtag('consent', 'default', {
+        ...denyAds(),
+        analytics_storage: 'granted',
+      });
+      window.gtag('js', new Date());
+      window.gtag('config', measurementId, {
+        send_page_view: false,
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+        cookie_domain: 'auto',
+        cookie_flags: 'SameSite=None;Secure',
+        // The four domains published in the owner's container.
+        // `accept_incoming` keeps the journey together on the way back.
+        linker: { domains: crossDomain, accept_incoming: true },
+        page_location: sanitizeUrl(location.href),
+        page_referrer: sanitizeUrl(document.referrer),
+      });
+
+      const tag = document.createElement('script');
+      tag.async = true;
+      tag.dataset.analyticsTag = measurementId;
+      tag.src =
+        'https://www.googletagmanager.com/gtag/js?id=' +
+        encodeURIComponent(measurementId);
+      document.head.appendChild(tag);
+      return true;
+    };
+
+    /** Grant, including a re-grant after a withdrawal on the same page. */
+    const grant = () => {
+      loadTag();
+      if (typeof window.gtag === 'function') {
+        window.gtag('consent', 'update', {
+          ...denyAds(),
+          analytics_storage: 'granted',
+        });
+      }
+    };
+
+    /** Withdraw: deny, drop cookies, stop dispatch. The tag itself stays loaded. */
+    const withdraw = () => {
+      clearAnalyticsCookies();
+      if (typeof window.gtag === 'function') {
+        window.gtag('consent', 'update', {
+          ...denyAds(),
+          analytics_storage: 'denied',
+        });
+      }
+    };
+
+    const applyConsent = (choice, options = {}) => {
+      state.consent = choice;
+      if (options.persist !== false) writeConsent(choice);
+      hideBanner();
+      if (choice === 'granted') {
+        grant();
+        sendInitial();
+      } else {
+        withdraw();
+      }
+    };
+
+    /* --------------------------------------------------------------- events */
+
+    /**
+     * Deliver one event. Unmeasured builds record on the page's own dataLayer,
+     * which is what every earlier round documented and what a staging reviewer
+     * inspects. Measured builds send through gtag only after consent; before
+     * consent — or after a withdrawal — the interaction is discarded, never
+     * queued and never replayed later, and not even kept in the page's own
+     * debug record.
+     */
+    const deliver = (name, params) => {
+      if (!enabled) {
+        window.dataLayer.push(Object.assign({ event: name }, params));
+        return true;
+      }
+      if (!state.allowed) return false;
+      if (state.consent !== 'granted' || !state.tagLoaded) {
+        state.dropped += 1;
+        return false;
+      }
+      window.gtag('event', name, params);
+      return true;
+    };
+
+    const record = (name, params) => {
+      const payload = Object.assign(
+        {
+          origin_site: ORIGIN_SITE,
+          mn_source: MN_SOURCE,
+          page_language: pageLanguage,
+          page_path: pagePath,
+          page_location: sanitizeUrl(location.href),
+        },
+        params || {},
+      );
+      if (deliver(name, payload)) state.events.push({ name, params: payload });
+    };
+
+    const productPage =
+      /^\/(en|ml|hi|ta|kn)\/products\/[a-z0-9][a-z0-9-]*\/$/.test(pagePath);
+
+    /**
+     * The current page, recorded once. Called at load when measurement is
+     * already allowed, or on the first "allow" — never again afterwards, so
+     * changing a preference can never produce a second page_view.
+     */
+    const sendInitial = () => {
+      if (state.sentInitial) return;
+      state.sentInitial = true;
+      record('page_view', { page_type: productPage ? 'product' : 'page' });
+      if (!productPage) return;
+      const cta = document.querySelector('[data-outbound-product]');
+      record('product_view', {
+        page_type: 'product',
+        product_id: cta?.getAttribute('data-product-id') || '',
+        product_store_id: cta?.getAttribute('data-product-store-id') || '',
+        product_sku: cta?.getAttribute('data-product-sku') || '',
+        product_name: cta?.getAttribute('data-product-name') || '',
+      });
+    };
+
+    /* ------------------------------------------------------------------ boot */
+
+    if (!enabled || !state.allowed) {
+      for (const button of settingsButtons) button.hidden = true;
+    } else {
+      for (const button of settingsButtons) button.hidden = false;
+      state.consent = readConsent();
+    }
+
+    if (!enabled) {
+      // Staging shape: no measurement, but the event stream is still recorded
+      // locally so a reviewer can inspect it.
+      sendInitial();
+    } else if (state.allowed) {
+      if (state.consent === 'granted') {
+        loadTag();
+        sendInitial();
+      } else if (state.consent === 'unknown') {
+        showBanner();
+      }
+    }
+
+    if (banner) {
+      const accept = banner.querySelector('[data-consent-accept]');
+      const reject = banner.querySelector('[data-consent-reject]');
+      if (accept)
+        accept.addEventListener('click', () => applyConsent('granted'));
+      if (reject)
+        reject.addEventListener('click', () => applyConsent('denied'));
+    }
+
+    for (const button of settingsButtons) {
+      button.addEventListener('click', () => showBanner({ focus: true }));
+    }
+
+    /* ---------------------------------------------------------------- clicks */
+
+    document.addEventListener(
+      'click',
+      (event) => {
+        const anchor = event.target.closest ? event.target.closest('a') : null;
+        if (!anchor) return;
+        const link = anchor.getAttribute('href') || '';
+        const host = anchor.hostname || '';
+
+        // One event per click: the specific handlers return, so the generic
+        // off-site branch cannot fire as well. Nothing here calls
+        // preventDefault, so the browser's navigation — and Google's linker
+        // decoration — is untouched.
+        if (anchor.hasAttribute('data-outbound-product')) {
+          record('outbound_product_click', {
+            product_id: anchor.getAttribute('data-product-id') || '',
+            product_store_id:
+              anchor.getAttribute('data-product-store-id') || '',
+            product_sku: anchor.getAttribute('data-product-sku') || '',
+            product_name: anchor.getAttribute('data-product-name') || '',
+            mn_ref: referenceOf(link),
+            link_url: sanitizeUrl(link),
+            destination_url: sanitizeUrl(link),
+          });
+          return;
+        }
+        if (anchor.hasAttribute('data-language-select')) {
+          record('language_select', {
+            target_language: anchor.getAttribute('hreflang') || '',
+          });
+          return;
+        }
+        if (anchor.hasAttribute('data-whatsapp')) {
+          record('whatsapp_click', {
+            link_type: 'whatsapp',
+            destination_url: sanitizeUrl(link),
+          });
+          return;
+        }
+        if (anchor.hasAttribute('data-outbound-store')) {
+          record('outbound_store_click', {
+            mn_ref: referenceOf(link),
+            link_url: sanitizeUrl(link),
+            destination_url: sanitizeUrl(link),
+          });
+          return;
+        }
+        if (host && host !== location.hostname) {
+          record('outbound_click', {
+            link_url: sanitizeUrl(link),
+            destination_url: sanitizeUrl(link),
+            link_host: host,
+          });
+        }
+      },
+      // Capture, so the event is recorded before the browser starts the
+      // navigation; nothing here calls preventDefault or delays the click.
+      { capture: true, passive: true },
+    );
+  })();
+</script>

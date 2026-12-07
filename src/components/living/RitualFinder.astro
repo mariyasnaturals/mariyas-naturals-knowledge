@@ -483,6 +483,18 @@ const copy = {
 
     /* --------------------------------------------------------------- results -- */
 
+    /**
+     * Product names are official store names and can contain `&`, `–` or a
+     * quote. They are interpolated into attributes here, so escape them rather
+     * than trusting the catalogue text.
+     */
+    const attr = (value: unknown) =>
+      String(value ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('"', '&quot;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;');
+
     const productCard = (entry: Recommendation, position: number) => {
       const product = entry.product;
       const reasonKey =
@@ -506,7 +518,16 @@ const copy = {
           <p class="lf-result__why"><strong>${text(ritualCopy.why)}:</strong> ${text(reason)}</p>
           <p class="lf-result__place"><strong>${text(ritualCopy.placement)}:</strong> ${text(placement)}</p>
           <div class="lf-result__actions">
-            <a class="lg-btn lg-btn--gold" href="${product.href}" rel="noopener">${text(ritualCopy.viewProduct)}</a>
+            <a
+              class="lg-btn lg-btn--gold"
+              href="${product.href}"
+              rel="noopener"
+              data-outbound-product
+              data-product-id="${attr(product.id)}"
+              data-product-store-id="${attr(product.storeProductId)}"
+              data-product-sku="${attr(product.sku ?? '')}"
+              data-product-name="${attr(product.name)}"
+            >${text(ritualCopy.viewProduct)}</a>
             <a class="lg-link" href="/${lang}/products/${product.slug}/">${text(ritualCopy.browseAll)}</a>
           </div>
         </li>`;

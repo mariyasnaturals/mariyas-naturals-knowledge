@@ -1,90 +1,248 @@
 ---
 /**
- * /[lang]/certifications/ — certifications and quality assurance.
+ * /[lang]/certifications/ — manufacturing, registration and free sale documents.
  *
- * Evidence-gated like the awards page. The four document kinds are always
- * explained, because that distinction is itself the safeguard: a manufacturing
- * licence is not a product approval, and a one-sample laboratory report is not a
- * certificate for the whole range.
+ * Every card repeats the printed text of its document, so the page carries the
+ * same facts as the scan. Nothing here widens a document beyond what it says:
+ * a GMP certificate covers a unit and its dosage forms, a municipal licence
+ * covers a shop, a trade mark covers a name, and a Kerala free sale letter is
+ * not an approval by the destination country's regulator.
+ *
+ * Evidence trail: docs/certificates/privacy-review.md and
+ * docs/certificates/evidence-manifest.md.
  */
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import SiteHeader from '../../../components/SiteHeader.astro';
 import SiteFooter from '../../../components/SiteFooter.astro';
 import MobileChrome from '../../../components/MobileChrome.astro';
-import EvidencePage from '../../../components/EvidencePage.astro';
+import CertificateList from '../../../components/CertificateList.astro';
+import MediaViewer from '../../../components/MediaViewer.astro';
+import { assetById } from '../../../data/awards-gallery';
 import {
-  certifications,
-  certificationsPublishable,
-  evidenceCopy,
-  type CertificationEntry,
-} from '../../../data/evidence';
-import { locales, type Locale } from '../../../i18n';
+  documents,
+  countryNames,
+  type CertificateDoc,
+} from '../../../data/certificates';
+import { certificationsPublishable } from '../../../data/evidence';
+import { dictionaries, locales, type Locale } from '../../../i18n';
 
 export function getStaticPaths() {
   return locales.map((lang) => ({ params: { lang } }));
 }
 
 const lang = Astro.params.lang as Locale;
-const copy = evidenceCopy[lang].certifications;
+const copy = dictionaries[lang].evidence;
+const page = copy.certifications;
 
-const kindLabel = (kind: CertificationEntry['kind']) =>
-  copy.kinds.find((entry) => entry.kind === kind)?.label ?? kind;
+const groups = [
+  { id: 'manufacturing', heading: copy.sections.manufacturing },
+  { id: 'registration', heading: copy.sections.registry },
+  { id: 'freesale', heading: copy.sections.freesale },
+] as const;
 
-const entries = (certifications as readonly CertificationEntry[]).map(
-  (certificate) => ({
-    title: certificate.name[lang] ?? certificate.name.en,
-    meta: [
-      certificate.issuer,
-      kindLabel(certificate.kind),
-      certificate.issuedOn,
-      certificate.expiresOn ? `→ ${certificate.expiresOn}` : '',
-    ]
-      .filter(Boolean)
-      .join(' · '),
-    body: certificate.scope[lang] ?? certificate.scope.en,
-    note: certificate.redactions,
-  }),
-);
+const byGroup = groups.map((group) => ({
+  ...group,
+  documents: documents.filter((doc) => doc.group === group.id),
+}));
 
-/** The document kinds, explained, with the licence clarification last. */
-const rules = [
-  ...copy.kinds.map((entry) => `${entry.label} — ${entry.note}`),
-  copy.licenceClarification,
-];
+const imageObjects = documents.map((doc) => {
+  const asset = assetById.get(doc.id);
+  if (!asset) throw new Error(`Missing certificate asset: ${doc.id}`);
+  return {
+    '@type': 'ImageObject',
+    contentUrl: asset.full,
+    name: doc.name[lang],
+    description: doc.scope[lang],
+    width: asset.naturalWidth,
+    height: asset.naturalHeight,
+    caption: `${doc.name[lang]} — ${doc.reference}`,
+  };
+});
+
+const printedDestination = (doc: CertificateDoc) =>
+  doc.country === 'BH' && doc.printedDestination
+    ? `${doc.printedDestination} (${countryNames.BH[lang]})`
+    : undefined;
 ---
 
 <BaseLayout
   lang={lang}
-  title={copy.title}
-  description={copy.description}
+  title={page.title}
+  description={page.description}
   path={`/${lang}/certifications/`}
   robots={certificationsPublishable ? undefined : 'noindex, follow'}
-  breadcrumbs={[
-    {
-      name: evidenceCopy[lang].nav.certifications,
-      path: `/${lang}/certifications/`,
+  breadcrumbs={[{ name: page.title, path: `/${lang}/certifications/` }]}
+  pageSchema={{
+    '@type': 'CollectionPage',
+    hasPart: imageObjects,
+    about: {
+      '@type': 'Thing',
+      name: page.heading,
     },
-  ]}
+  }}
 >
   <SiteHeader lang={lang} route="other" />
   <main id="main" tabindex="-1">
-    <EvidencePage
-      lang={lang}
-      eyebrow={copy.eyebrow}
-      heading={copy.heading}
-      lede={copy.lede}
-      pendingHeading={copy.pendingHeading}
-      pendingBody={copy.pendingBody}
-      checklistHeading={copy.checklistHeading}
-      checklist={copy.checklist}
-      rulesHeading={copy.kindsHeading}
-      rules={rules}
-      entries={entries}
-      footnote={copy.redactionNote}
-      backHref={`/${lang}/products/`}
-      backLabel={copy.back}
-    />
+    <section class="cert-hero">
+      <div class="lg-shell cert-hero__shell">
+        <p class="cert-hero__eyebrow">{copy.home.eyebrow}</p>
+        <h1 class="cert-hero__title">{page.heading}</h1>
+        <p class="cert-hero__lede">{page.lede}</p>
+        <nav class="cert-hero__jump" aria-label={page.heading}>
+          <ul>
+            {byGroup.map((group) => (
+              <li>
+                <a href={`#${group.id}`}>{group.heading}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </section>
+
+    <div class="lg-shell cert-body">
+      {byGroup.map((group) => (
+        <section
+          class="cert-section"
+          id={group.id}
+          aria-labelledby={`${group.id}-title`}
+        >
+          <h2 class="cert-section__title" id={`${group.id}-title`}>
+            {group.heading}
+          </h2>
+          <p class="cert-section__hint">{page.galleryHint}</p>
+          <CertificateList
+            documents={group.documents}
+            lang={lang}
+            labels={copy.labels}
+            printedDestination={printedDestination}
+          />
+        </section>
+      ))}
+
+      <aside class="cert-note">
+        <p>{page.disclaimer}</p>
+      </aside>
+
+      <p class="cert-crosslink">
+        <a href={`/${lang}/awards/`}>{copy.home.awardsLink} →</a>
+      </p>
+    </div>
   </main>
   <SiteFooter lang={lang} />
   <MobileChrome lang={lang} />
+  <MediaViewer labels={copy.viewer} lang={lang} />
 </BaseLayout>
+
+<style>
+  .cert-hero {
+    background:
+      radial-gradient(
+        120% 80% at 10% 0%,
+        var(--lg-leaf-wash) 0%,
+        transparent 62%
+      ),
+      var(--lg-ivory);
+    padding-block: clamp(2.25rem, 5vw, 4rem) clamp(1.25rem, 3vw, 2rem);
+  }
+
+  .cert-hero__eyebrow {
+    margin: 0 0 0.6rem;
+    color: var(--lg-gold-ink);
+    font-size: var(--lg-eyebrow-size);
+    letter-spacing: var(--lg-eyebrow-track);
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .cert-hero__title {
+    margin: 0 0 0.85rem;
+    font-family: var(--lg-display);
+    font-size: clamp(1.9rem, 4.4vw, 3rem);
+    line-height: 1.1;
+    color: var(--lg-ink);
+    max-width: 24ch;
+  }
+
+  .cert-hero__lede {
+    margin: 0 0 1.1rem;
+    max-width: 68ch;
+    font-size: clamp(1rem, 1.5vw, 1.1rem);
+    line-height: 1.7;
+    color: var(--lg-ink-soft);
+  }
+
+  .cert-hero__jump ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 0.5rem;
+  }
+
+  .cert-hero__jump a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0.35rem 0.8rem;
+    border: var(--lg-hairline);
+    border-radius: 999px;
+    background: #fffdf7;
+    color: var(--lg-ink);
+    font-size: 0.85rem;
+    text-decoration: none;
+  }
+
+  .cert-hero__jump a:hover,
+  .cert-hero__jump a:focus-visible {
+    border-color: var(--lg-botanical);
+    color: var(--lg-botanical);
+  }
+
+  .cert-body {
+    padding-block: clamp(1.75rem, 4vw, 3rem) clamp(2.5rem, 6vw, 4rem);
+    display: grid;
+    gap: clamp(2rem, 5vw, 3.5rem);
+  }
+
+  .cert-section__title {
+    margin: 0 0 0.35rem;
+    font-family: var(--lg-display);
+    font-size: clamp(1.3rem, 2.6vw, 1.75rem);
+    line-height: 1.2;
+    color: var(--lg-ink);
+    scroll-margin-top: 5rem;
+  }
+
+  .cert-section__hint {
+    margin: 0 0 1.1rem;
+    font-size: 0.86rem;
+    color: var(--lg-ink-mute);
+  }
+
+  .cert-note {
+    border-left: 3px solid var(--lg-gold-deep);
+    background: var(--lg-ivory-deep);
+    border-radius: var(--lg-radius);
+    padding: clamp(0.9rem, 2vw, 1.25rem);
+  }
+
+  .cert-note p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--lg-ink-soft);
+  }
+
+  .cert-crosslink {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+
+  .cert-crosslink a {
+    color: var(--lg-botanical);
+    font-weight: 600;
+    text-underline-offset: 3px;
+  }
+</style>

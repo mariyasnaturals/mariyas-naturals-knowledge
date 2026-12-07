@@ -66,10 +66,15 @@ export const certifications: readonly CertificationEntry[] = Object.freeze([]);
 export const awardsPublished = publication.awards === true;
 export const certificationsPublished = publication.certifications === true;
 
-/** A route is publishable only when it holds at least one verified entry. */
-export const awardsPublishable = awardsPublished && awards.length > 0;
-export const certificationsPublishable =
-  certificationsPublished && certifications.length > 0;
+/**
+ * Round 13 replaced the empty registries above with inspected, owner-supplied
+ * evidence: the awards set lives in `src/data/awards-gallery.ts` and the
+ * documents in `src/data/certificates.ts`. Both modules throw at build time if a
+ * derivative recorded in `src/data/evidence-assets.json` is missing, so a route
+ * can only be switched on when its evidence has actually been built.
+ */
+export const awardsPublishable = awardsPublished;
+export const certificationsPublishable = certificationsPublished;
 
 export interface EvidenceCopy {
   awards: {

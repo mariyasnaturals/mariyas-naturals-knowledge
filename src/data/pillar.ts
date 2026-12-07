@@ -76,9 +76,9 @@ export const pillarReviews = customerReviews.map((review) => ({
 
 export const pillarCopy: Readonly<Record<Locale, PillarCopy>> = {
   en: {
-    title: 'Hair oil guide: 200 ml and 500 ml editions',
+    title: 'Ayurvedic hair oil: 200 ml and 500 ml',
     description:
-      'A guide to the Mariyas Herbal Hair Care Oil: what the label says, the 200 ml and 500 ml packs, how to use it, and where to buy on www.mariyasnaturals.com.',
+      'A guide to the Mariyas Ayurvedic hair oil: what the label says, the 200 ml and 500 ml packs, how to use it, and where to buy on www.mariyasnaturals.com.',
     eyebrow: 'The hair oil',
     heading: 'The Mariyas Herbal Hair Care Oil',
     lede: 'Two editions of one formulation, made in Alappuzha, Kerala, and sold on our official store. This page gathers everything we can state from the pack and the listing — and says plainly where the record stops.',
@@ -161,7 +161,7 @@ export const pillarCopy: Readonly<Record<Locale, PillarCopy>> = {
   },
 
   ml: {
-    title: 'ഹെയർ ഓയിൽ ഗൈഡ്: 200 ml, 500 ml',
+    title: 'ആയുർവേദ ഹെയർ ഓയിൽ: 200 ml, 500 ml',
     description:
       'മരിയാസ് ഹെർബൽ ഹെയർ കെയർ ഓയിൽ ഗൈഡ്: ലേബൽ പറയുന്നത്, 200 ml, 500 ml പായ്ക്കുകൾ, ഉപയോഗം, ഔദ്യോഗിക സ്റ്റോറിൽ വാങ്ങാനുള്ള വഴി.',
     eyebrow: 'ഹെയർ ഓയിൽ',
@@ -246,7 +246,7 @@ export const pillarCopy: Readonly<Record<Locale, PillarCopy>> = {
   },
 
   hi: {
-    title: 'हेयर ऑयल गाइड: 200 ml और 500 ml',
+    title: 'आयुर्वेदिक हेयर ऑयल: 200 ml और 500 ml',
     description:
       'मरियास हर्बल हेयर केयर ऑयल गाइड: लेबल क्या कहता है, 200 ml और 500 ml पैक, उपयोग, और www.mariyasnaturals.com पर खरीदने की जगह।',
     eyebrow: 'हेयर ऑयल',
@@ -331,7 +331,7 @@ export const pillarCopy: Readonly<Record<Locale, PillarCopy>> = {
   },
 
   ta: {
-    title: 'ஹேர் ஆயில் வழிகாட்டி: 200 ml, 500 ml',
+    title: 'ஆயுர்வேத ஹேர் ஆயில்: 200 ml, 500 ml',
     description:
       'மரியாஸ் ஹெர்பல் ஹேர் கேர் ஆயில் வழிகாட்டி: லேபிள் என்ன சொல்கிறது, 200 ml, 500 ml பேக்குகள், பயன்பாடு, அதிகாரப்பூர்வ ஸ்டோரில் வாங்கும் இடம்.',
     eyebrow: 'ஹேர் ஆயில்',
@@ -416,7 +416,7 @@ export const pillarCopy: Readonly<Record<Locale, PillarCopy>> = {
   },
 
   kn: {
-    title: 'ಹೇರ್ ಆಯಿಲ್ ಮಾರ್ಗದರ್ಶಿ: 200 ml, 500 ml',
+    title: 'ಆಯುರ್ವೇದ ಹೇರ್ ಆಯಿಲ್: 200 ml, 500 ml',
     description:
       'ಮರಿಯಾಸ್ ಹರ್ಬಲ್ ಹೇರ್ ಕೇರ್ ಆಯಿಲ್ ಮಾರ್ಗದರ್ಶಿ: ಲೇಬಲ್ ಏನು ಹೇಳುತ್ತದೆ, 200 ml, 500 ml ಪ್ಯಾಕ್, ಬಳಕೆ, ಅಧಿಕೃತ ಸ್ಟೋರ್‌ನಲ್ಲಿ ಖರೀದಿಸುವ ಸ್ಥಳ.',
     eyebrow: 'ಹೇರ್ ಆಯಿಲ್',

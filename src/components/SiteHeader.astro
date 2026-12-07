@@ -10,6 +10,7 @@ import LanguageSelector from './living/LanguageSelector.astro';
 import BrandMark from './living/BrandMark.astro';
 import { dictionaries, type Locale } from '../i18n';
 import { livingNav } from '../data/living-copy';
+import { evidenceCopy } from '../data/evidence';
 import { storeLinks } from '../data/store';
 
 interface Props {
@@ -38,6 +39,16 @@ const links: { href: string; label: string; current: boolean }[] = [
   },
   { href: anchor('care'), label: nav.collections, current: false },
   { href: `/${lang}/ritual/`, label: nav.ritual, current: route === 'ritual' },
+  {
+    href: `/${lang}/awards/`,
+    label: evidenceCopy[lang].nav.awards,
+    current: false,
+  },
+  {
+    href: `/${lang}/certifications/`,
+    label: evidenceCopy[lang].nav.certifications,
+    current: false,
+  },
   { href: anchor('story'), label: nav.story, current: false },
 ];
 ---
@@ -62,6 +73,7 @@ const links: { href: string; label: string; current: boolean }[] = [
       <a
         class="lg-btn lg-btn--sm lg-btn--gold lg-header__shop"
         href={storeLinks.shop}
+        data-outbound-store
         rel="noopener"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" width="15" height="15">

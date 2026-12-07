@@ -1,0 +1,32 @@
+language,candidate_keyword,intent,target_page,supporting_page,note
+en,ayurvedic hair oil,commercial investigation,/en/hair-oil/,/en/products/mariyas-hair-oil-200-ml/,Pillar is the hub; the 200 ml page is the buy-side landing page. Home title already carries the term.
+en,natural hair oil,commercial investigation,/en/hair-oil/,/en/,"Kept off the product title: 'natural' is a positioning word, not a verified formulation claim."
+en,kerala ayurvedic hair oil,commercial,/en/hair-oil/,/en/collections/hair-care/,Origin qualifier; every locale's pillar title carries Kerala.
+en,kerala natural hair oil,commercial,/en/hair-oil/,/en/,
+en,traditional kerala hair oil,informational,/en/hair-oil/,/en/,Answered in the pillar's 'What it is' and in the FAQ.
+en,buy ayurvedic hair oil online,transactional,/en/hair-oil/,https://www.mariyasnaturals.com/shop/,Purchase happens on .com only; the page explains that in one sentence and links the exact listing.
+en,200 ml hair oil,transactional,/en/products/mariyas-hair-oil-200-ml/,/en/hair-oil/,"Weakest page in the Search Console baseline (38 impressions, 1 click): now carries price, pack facts and a buy CTA."
+en,hair oil for hair fall,informational,/en/hair-oil/,/en/products/mariyas-hair-oil-200-ml/,"Answered honestly: no hair-loss claim, review is an opinion, see a practitioner."
+en,hair oil for hair growth,informational,/en/hair-oil/,/en/,Same gate; the growth claim is registered and not approved.
+en,hair oil for women,informational,/en/hair-oil/,/en/collections/hair-care/,
+en,hair oil for men,informational,/en/hair-oil/,/en/collections/hair-care/,
+ml,ആയുർവേദ ഹെയർ ഓയിൽ,commercial investigation,/ml/hair-oil/,/ml/products/mariyas-hair-oil-200-ml/,Same term as the home title's parent phrase.
+ml,കേരള ആയുർവേദ ഹെയർ ഓയിൽ,commercial,/ml/hair-oil/,/ml/,Home H1 carries it after this round.
+ml,ഹെയർ ഓയിൽ വില,transactional,/ml/products/mariyas-hair-oil-200-ml/,/ml/hair-oil/,Price is printed with the date it was recorded.
+ml,മുടി കൊഴിച്ചിൽ എണ്ണ,informational,/ml/hair-oil/,/ml/,No treatment claim is made.
+ml,200 ml ഹെയർ ഓയിൽ,transactional,/ml/products/mariyas-hair-oil-200-ml/,/ml/hair-oil/,
+hi,आयुर्वेदिक हेयर ऑयल,commercial investigation,/hi/hair-oil/,/hi/products/mariyas-hair-oil-200-ml/,
+hi,केरल आयुर्वेदिक हेयर ऑयल,commercial,/hi/hair-oil/,/hi/,Home H1 carries it after this round.
+hi,हेयर ऑयल की कीमत,transactional,/hi/products/mariyas-hair-oil-200-ml/,/hi/hair-oil/,
+hi,बाल झड़ना तेल,informational,/hi/hair-oil/,/hi/,
+hi,200 ml हेयर ऑयल,transactional,/hi/products/mariyas-hair-oil-200-ml/,/hi/hair-oil/,
+ta,ஆயுர்வேத ஹேர் ஆயில்,commercial investigation,/ta/hair-oil/,/ta/products/mariyas-hair-oil-200-ml/,
+ta,கேரள ஆயுர்வேத ஹேர் ஆயில்,commercial,/ta/hair-oil/,/ta/,Home H1 carries it after this round.
+ta,ஹேர் ஆயில் விலை,transactional,/ta/products/mariyas-hair-oil-200-ml/,/ta/hair-oil/,
+ta,முடி உதிர்வு எண்ணெய்,informational,/ta/hair-oil/,/ta/,
+ta,200 ml ஹேர் ஆயில்,transactional,/ta/products/mariyas-hair-oil-200-ml/,/ta/hair-oil/,
+kn,ಆಯುರ್ವೇದ ಹೇರ್ ಆಯಿಲ್,commercial investigation,/kn/hair-oil/,/kn/products/mariyas-hair-oil-200-ml/,
+kn,ಕೇರಳ ಆಯುರ್ವೇದ ಹೇರ್ ಆಯಿಲ್,commercial,/kn/hair-oil/,/kn/,Home H1 carries it after this round.
+kn,ಹೇರ್ ಆಯಿಲ್ ಬೆಲೆ,transactional,/kn/products/mariyas-hair-oil-200-ml/,/kn/hair-oil/,
+kn,ಕೂದಲು ಉದುರುವಿಕೆ ಎಣ್ಣೆ,informational,/kn/hair-oil/,/kn/,
+kn,200 ml ಹೇರ್ ಆಯಿಲ್,transactional,/kn/products/mariyas-hair-oil-200-ml/,/kn/hair-oil/,

@@ -13,6 +13,7 @@
  * and the discount wording only appears while the offer is marked verified.
  */
 import { hairOilOffer, storeLinks } from '../data/store';
+import { products } from '../data/products';
 import { dictionaries, type Locale } from '../i18n';
 import { livingNav } from '../data/living-copy';
 
@@ -53,10 +54,19 @@ const links = [
 const offerMessage = hairOilOffer.verified
   ? hairOilOffer.message
   : hairOilOffer.fallbackMessage;
+
+/**
+ * The tile is a purchase link, so it is reported as a product click with the
+ * same identifiers a product page emits. The product is looked up by its store
+ * id rather than copied, so a catalogue change cannot desynchronise them.
+ */
+const offerProduct = products.find(
+  (product) => product.storeProductId === 3008,
+);
 ---
 
 <div class="mobile-chrome" data-mobile-chrome>
-  <a class="shop-fab" href={storeLinks.shop} rel="noopener">
+  <a class="shop-fab" href={storeLinks.shop} rel="noopener" data-outbound-store>
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M6 8h12l-1 12H7L6 8Z"></path>
       <path d="M9 8V6.2a3 3 0 0 1 6 0V8"></path>
@@ -83,6 +93,15 @@ const offerMessage = hairOilOffer.verified
       data-offer-href={hairOilOffer.href}
       href={hairOilOffer.href}
       rel="noopener"
+      data-outbound-product={offerProduct ? '' : undefined}
+      data-product-id={
+        offerProduct ? `store-${offerProduct.storeProductId}` : undefined
+      }
+      data-product-store-id={
+        offerProduct ? String(offerProduct.storeProductId) : undefined
+      }
+      data-product-sku={offerProduct?.sku}
+      data-product-name={offerProduct?.name.en}
       aria-label={`${t.hairOilOffer}: ${offerMessage}`}
     >
       <span class="offer-tile-shimmer" aria-hidden="true"></span>

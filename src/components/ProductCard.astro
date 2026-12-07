@@ -10,6 +10,7 @@ interface Props {
 }
 const { product, t, lang } = Astro.props;
 const storeUrl = purchaseUrl(product);
+const storeSku = product.sku ?? undefined;
 ---
 
 <article class="product-card">
@@ -36,7 +37,17 @@ const storeUrl = purchaseUrl(product);
         </span>
       </a>
       {storeUrl ? (
-        <a class="text-link" href={storeUrl}>
+        <a
+          class="text-link"
+          href={storeUrl}
+          rel="noopener"
+          data-outbound-product
+          data-product-id={product.id}
+          data-product-store-id={String(product.storeProductId)}
+          data-product-sku={storeSku}
+          data-product-name={product.name.en}
+          data-product-lang={lang}
+        >
           {t.buy}
         </a>
       ) : (

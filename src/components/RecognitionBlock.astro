@@ -1,0 +1,170 @@
+---
+/**
+ * Compact homepage block: Recognition, Quality & Trust.
+ *
+ * Deliberately small. It lists four published credentials in plain language,
+ * shows two genuine photographs from the awards set, and links to the two full
+ * pages. No bulk gallery, no award claims beyond the documents, no counters.
+ */
+import { assetById, photos as galleryPhotos } from '../data/awards-gallery';
+import { documents } from '../data/certificates';
+import { dictionaries, type Locale } from '../i18n';
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const copy = dictionaries[lang].evidence.home;
+
+const credentials = [
+  copy.credential1,
+  copy.credential2,
+  copy.credential3,
+  copy.credential4,
+];
+
+const photos = ['awards-nehru-trophy-handover', 'awards-kerala-kaumudi-plaque']
+  .map((id) => {
+    const asset = assetById.get(id);
+    const photo = galleryPhotos.find((entry) => entry.id === id);
+    return asset && photo
+      ? {
+          id,
+          src: asset.thumb,
+          width: asset.variants[0].width,
+          height: asset.variants[0].height,
+          alt: photo.caption[lang],
+        }
+      : undefined;
+  })
+  .filter((photo): photo is NonNullable<typeof photo> => Boolean(photo));
+
+const certifiedCount = documents.length;
+---
+
+<section class="lg-section rec" aria-labelledby="recognition-title">
+  <div class="lg-shell rec__grid">
+    <div class="rec__text">
+      <p class="lg-eyebrow">{copy.eyebrow}</p>
+      <h2 id="recognition-title">{copy.heading}</h2>
+      <p class="rec__body">{copy.body}</p>
+      <ul class="rec__chips">
+        {credentials.map((credential) => (
+          <li>{credential}</li>
+        ))}
+      </ul>
+      <p class="rec__links">
+        <a class="lg-link" href={`/${lang}/awards/`}>
+          {copy.awardsLink}
+        </a>
+        <a class="lg-link" href={`/${lang}/certifications/`}>
+          {copy.certsLink}
+          <span class="rec__count" aria-hidden="true">
+            {' '}
+            · {certifiedCount}
+          </span>
+        </a>
+      </p>
+    </div>
+    <div class="rec__media">
+      {photos.map((photo) => (
+        <img
+          src={photo.src}
+          width={photo.width}
+          height={photo.height}
+          alt={photo.alt}
+          loading="lazy"
+          decoding="async"
+        />
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .rec {
+    background: var(--lg-ivory-deep);
+  }
+
+  .rec__grid {
+    display: grid;
+    gap: clamp(1.25rem, 3vw, 2.5rem);
+    align-items: center;
+  }
+
+  @media (min-width: 900px) {
+    .rec__grid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    }
+  }
+
+  .rec h2 {
+    margin: 0 0 0.7rem;
+    font-family: var(--lg-display);
+    font-size: clamp(1.5rem, 3vw, 2.1rem);
+    line-height: 1.15;
+    color: var(--lg-ink);
+  }
+
+  .rec__body {
+    margin: 0 0 1rem;
+    max-width: 62ch;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--lg-ink-soft);
+  }
+
+  .rec__chips {
+    list-style: none;
+    margin: 0 0 1.1rem;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .rec__chips li {
+    border: var(--lg-hairline);
+    border-radius: 999px;
+    background: #fffdf7;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.78rem;
+    color: var(--lg-ink-soft);
+  }
+
+  .rec__links {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    align-items: center;
+  }
+
+  .rec__links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--lg-target);
+  }
+
+  .rec__count {
+    color: var(--lg-ink-mute);
+    font-weight: 400;
+  }
+
+  .rec__media {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .rec__media img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--lg-radius);
+    border: var(--lg-hairline);
+    background: var(--lg-ivory);
+  }
+</style>

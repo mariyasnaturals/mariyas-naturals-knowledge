@@ -279,8 +279,22 @@ test('legacy product image URLs are no longer served and metadata matches the de
       node.mainEntity?.['@type'] === 'Product',
   )?.mainEntity;
   if (product) {
-    // Product markup may only exist with verified data and never fake offers.
+    // Product markup describes the product truthfully and carries NO offer while
+    // the price snapshot cannot be refreshed (MN-SEO-005 §2). An `Offer` without
+    // a current price would be an unsupported assertion, and the price is not
+    // printed on the page either: the CTA sends the reader to the store for it.
     expect(product.offers).toBeUndefined();
+    expect(product.name).toBeTruthy();
+    expect(product.sku).toBeTruthy();
+    expect(product.url).toContain('/en/products/');
+    await expect(page.locator('.products, main')).toContainText(
+      'View current price & buy online',
+    );
+    // No monetary figure is published anywhere on the product page.
+    await expect(page.locator('main')).not.toContainText('₹');
+    await expect(page.locator('.purchase-price')).toContainText(
+      'official store shows the current price and availability',
+    );
     for (const value of [product.image].flat())
       expect(value).toContain('/images/products/');
   }
@@ -304,15 +318,24 @@ test('the hair-oil pillar answers the question and sends buyers to the store', a
   await page.goto('/en/hair-oil/');
   await expect(page.locator('h1')).toHaveCount(1);
   // The two pack sizes link to the exact store product pages, never to a cart.
+  // Since MN-TRACK-001 the purchase links also carry the site's attribution
+  // parameters, so the assertion compares origin + path and then checks the
+  // parameters are exactly the approved pair.
   const storeLinks = await page
     .locator('a[href^="https://www.mariyasnaturals.com/product/"]')
-    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')));
-  expect(storeLinks).toContain(
-    'https://www.mariyasnaturals.com/product/mariyas-herbal-hair-care-oil-200-ml/',
-  );
-  expect(storeLinks).toContain(
-    'https://www.mariyasnaturals.com/product/mariyas-herbal-hair-care-500-ml/',
-  );
+    .evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute('href') ?? ''),
+    );
+  const targets = storeLinks.map((href) => new URL(href));
+  const paths = targets.map((url) => url.pathname);
+  expect(paths).toContain('/product/mariyas-herbal-hair-care-oil-200-ml/');
+  expect(paths).toContain('/product/mariyas-herbal-hair-care-500-ml/');
+  for (const url of targets) {
+    expect(url.searchParams.get('mn_source')).toBe('static_in');
+    for (const key of url.searchParams.keys()) {
+      expect(['mn_source', 'mn_ref']).toContain(key);
+    }
+  }
   // The approved reviews travel with their attribution.
   for (const author of [
     'Pramod Kumar .M.S',
@@ -342,23 +365,25 @@ test('the hair-oil pillar answers the question and sends buyers to the store', a
   expect(await axe(page)).toEqual([]);
 });
 
-test('the evidence routes exist, explain the process and stay out of search', async ({
+test('the evidence routes publish inspected evidence and follow deployment robots', async ({
   page,
 }) => {
-  for (const route of ['/en/awards/', '/en/certifications/']) {
+  for (const [route, card] of [
+    ['/en/awards/', '.ev-card'],
+    ['/en/certifications/', '.cert-card'],
+  ] as const) {
     const response = await page.goto(route);
     expect(response?.status()).toBe(200);
     await expect(page.locator('h1')).toHaveCount(1);
-    // Nothing is verified yet, so the page says so instead of inventing entries.
-    await expect(page.locator('.ev__pending')).toHaveCount(1);
-    await expect(page.locator('.ev__entry')).toHaveCount(0);
-    const robots =
-      process.env.EXPECT_INDEXABLE === 'true' ? 'noindex, follow' : null;
-    if (robots)
-      await expect(page.locator('meta[name=robots]')).toHaveAttribute(
-        'content',
-        robots,
-      );
+    // Round 13: the owner supplied the originals, so the pending panel is gone
+    // and the page carries the inspected set instead of an empty explanation.
+    await expect(page.locator('.ev__pending')).toHaveCount(0);
+    expect(await page.locator(card).count()).toBeGreaterThan(0);
+    // No per-route noindex override any more: the page follows the deployment.
+    await expect(page.locator('meta[name=robots]')).toHaveAttribute(
+      'content',
+      expectedRobots,
+    );
     expect(await axe(page)).toEqual([]);
   }
 });

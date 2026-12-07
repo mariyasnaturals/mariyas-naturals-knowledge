@@ -20,6 +20,7 @@
 import ApprovedImage from '../ApprovedImage.astro';
 import ArrowIcon from '../ArrowIcon.astro';
 import { showcaseItems } from '../../data/showcase';
+import { purchaseReference, tagPurchaseUrl } from '../../data/attribution';
 import { ritualCards } from '../../data/living-copy';
 import { dict } from '../../i18n/living';
 import type { Locale } from '../../i18n';
@@ -117,7 +118,19 @@ const lines: Record<string, Record<Locale, string>> = {
                 {item.id === 'hair-oil-500-ml' && (
                   <p class="lg-edition__note">{copy.combNote}</p>
                 )}
-                <a class="lg-btn" href={item.href} rel="noopener">
+                {/* A purchase link: same attribution as every other CTA. */}
+                <a
+                  class="lg-btn"
+                  href={tagPurchaseUrl(
+                    item.href,
+                    purchaseReference(item.storeProductId),
+                  )}
+                  rel="noopener"
+                  data-outbound-product
+                  data-product-id={`store-${item.storeProductId}`}
+                  data-product-store-id={String(item.storeProductId)}
+                  data-product-name={item.officialName}
+                >
                   {copy.shop}
                   <ArrowIcon />
                 </a>

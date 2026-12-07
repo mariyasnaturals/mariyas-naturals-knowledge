@@ -11,6 +11,7 @@ import MobileChrome from '../../components/MobileChrome.astro';
 import HomeHero from '../../components/HomeHero.astro';
 import HomeSections from '../../components/living/HomeSections.astro';
 import LanguageSuggestion from '../../components/living/LanguageSuggestion.astro';
+import RecognitionBlock from '../../components/RecognitionBlock.astro';
 import { locales, dictionaries, type Locale } from '../../i18n';
 
 export function getStaticPaths() {
@@ -27,6 +28,7 @@ const t = dictionaries[lang];
   <main id="main" tabindex="-1">
     <HomeHero t={t} />
     <HomeSections t={t} lang={lang} />
+    <RecognitionBlock lang={lang} />
   </main>
   <SiteFooter lang={lang} />
   <MobileChrome lang={lang} />

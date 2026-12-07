@@ -87,7 +87,7 @@ function temporary(t) {
 function fixture(t) {
   const path = temporary(t);
   mkdirSync(resolve(path, 'src/data'), { recursive: true });
-  for (const name of ['brand-assets', 'brand-media'])
+  for (const name of ['brand-assets', 'brand-media', 'evidence-assets'])
     cpSync(
       resolve(root, `src/data/${name}.json`),
       resolve(path, `src/data/${name}.json`),
@@ -334,16 +334,29 @@ test('noindex, robots, purchasing and destination violations are refused', (t) =
   writeFileSync(resolve(dist, 'robots.txt'), 'User-agent: *\nAllow: /\n');
   assert.throws(() => previewInventory(path, dist), /robots/);
   assert.throws(
-    () => assertPreviewCommerce({ enabled: true }, {}),
-    /purchase flow/,
+    () => assertPreviewCommerce({ baseUrl: 'https://mariyasnaturals.in' }, {}),
+    /official store/,
   );
   assert.throws(
     () =>
       assertPreviewCommerce(
-        { enabled: false },
-        { product: { url: 'https://example.com' } },
+        { baseUrl: 'https://www.mariyasnaturals.com' },
+        { product: { url: 'https://example.com', verified: true } },
       ),
-    /destinations are permitted/,
+    /canonical store product URL/,
+  );
+  assert.throws(
+    () =>
+      assertPreviewCommerce(
+        { baseUrl: 'https://www.mariyasnaturals.com' },
+        {
+          product: {
+            url: 'https://www.mariyasnaturals.com/product/herbal-hair-oil/',
+            verified: false,
+          },
+        },
+      ),
+    /unverified purchase destination/,
   );
 });
 

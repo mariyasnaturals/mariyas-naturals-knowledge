@@ -116,6 +116,25 @@ for (const slug of hiddenSlugs) {
     );
 }
 
+/**
+ * Purchase destinations, keyed by SKU.
+ *
+ * Every product page has to offer the exact store listing: same slug, same
+ * price, seller named as the store. A page that offers a different URL, a
+ * different number, or no offer at all fails here.
+ */
+const storeBySku = new Map(
+  manifest.products.flatMap((product) =>
+    product.sources
+      .filter((source) => source.store === 'com' && source.sku)
+      .map((source) => [source.sku, source]),
+  ),
+);
+const CANONICAL_STORE_URL =
+  /^https:\/\/www\.mariyasnaturals\.com\/product\/[a-z0-9][a-z0-9-]*\/$/;
+/** The renamed 200 ml address. It never resolves, so it is never linked. */
+const RETIRED_STORE_URL = /\/product\/mariyas-hair-oil-(?:200ml|500ml|1-ltr)\//;
+
 // ------------------------------------------------------------------ parsing
 const parse = (html) => {
   const title = html.match(/<title>([\s\S]*?)<\/title>/)?.[1]?.trim() ?? '';
@@ -297,11 +316,49 @@ for (const file of htmlFiles) {
           if (!/^https:\/\//.test(link))
             fail(route, `Organization sameAs ${link} is not absolute https`);
       }
-      if (type === 'Product' && node.offers)
-        fail(
-          route,
-          'Product schema carries an offer (prices live on .com only)',
-        );
+      if (type === 'Product') {
+        // A Product without an offer, a review or a rating is the Search Console
+        // item this build exists to close. This site has no reviews of its own,
+        // so the offer must be present, truthful and traceable to the store.
+        const offers = node.offers;
+        if (!offers) {
+          fail(route, 'Product schema carries no offer');
+        } else {
+          const record = node.sku
+            ? storeBySku.get(String(node.sku))
+            : undefined;
+          if (!record)
+            fail(route, `Product schema SKU ${node.sku} has no store record`);
+          if (!CANONICAL_STORE_URL.test(String(offers.url ?? '')))
+            fail(
+              route,
+              `offer URL is not a canonical store product URL: ${offers.url}`,
+            );
+          if (record && offers.url !== record.url)
+            fail(
+              route,
+              `offer URL ${offers.url} is not the captured listing ${record.url}`,
+            );
+          if (offers.priceCurrency !== 'INR')
+            fail(route, `offer currency is ${offers.priceCurrency}, not INR`);
+          const expectedPrice =
+            record && typeof record.priceMinor === 'number'
+              ? (
+                  record.priceMinor /
+                  Math.pow(10, record.currencyMinorUnit ?? 2)
+                ).toFixed(record.currencyMinorUnit ?? 2)
+              : undefined;
+          if (expectedPrice && String(offers.price) !== expectedPrice)
+            fail(
+              route,
+              `offer price ${offers.price} is not the captured store price ${expectedPrice}`,
+            );
+          if (offers.seller?.name !== 'Mariyas Naturals')
+            fail(route, 'offer seller is not the store');
+          if (offers.seller?.url !== 'https://www.mariyasnaturals.com/')
+            fail(route, 'offer seller URL is not the store');
+        }
+      }
     }
   }
   const types = (
@@ -326,6 +383,13 @@ for (const file of htmlFiles) {
   }
   if (!types.some((type) => WEB_PAGE_TYPES.includes(type)))
     fail(route, 'structured data carries no WebPage-family node');
+
+  // 5b. the retired 200 ml address must not be linked from anywhere
+  if (RETIRED_STORE_URL.test(html))
+    fail(
+      route,
+      'links the retired store address for the renamed hair-oil slug',
+    );
 
   // 6. claims that have not been approved
   const lower = html.toLowerCase();
@@ -385,11 +449,20 @@ const sitemapPath = join(DIST, 'sitemap-0.xml');
 const sitemap = existsSync(sitemapPath)
   ? readFileSync(sitemapPath, 'utf8')
   : '';
-const sitemapRoutes = new Set(
-  [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) =>
-    match[1].replace(ORIGIN, ''),
-  ),
+const sitemapEntries = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+  (match) => match[1],
 );
+const sitemapRoutes = new Set(
+  sitemapEntries.map((url) => url.replace(ORIGIN, '')),
+);
+
+// A sitemap URL is a destination, never a transport. Attribution parameters
+// (MN-TRACK-001), campaign parameters and click ids all belong in the link a
+// customer clicks, not in the map crawlers read.
+for (const url of sitemapEntries) {
+  if (url.includes('?')) fail('sitemap', `carries a query string: ${url}`);
+  if (url.includes('#')) fail('sitemap', `carries a fragment: ${url}`);
+}
 
 for (const route of pageRoutes) {
   const page = parsed.get(route);

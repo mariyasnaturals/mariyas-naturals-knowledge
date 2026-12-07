@@ -23,6 +23,7 @@ const suffix = Astro.url.pathname.startsWith(`/${lang}/`)
           href={`/${code}/${suffix}`}
           lang={code}
           hreflang={code}
+          data-language-select
           aria-current={lang === code ? 'page' : undefined}
         >
           {name}
@@ -37,6 +38,7 @@ const suffix = Astro.url.pathname.startsWith(`/${lang}/`)
         href={`/${code}/${suffix}`}
         lang={code}
         hreflang={code}
+        data-language-select
         aria-current={lang === code ? 'page' : undefined}
       >
         {name}

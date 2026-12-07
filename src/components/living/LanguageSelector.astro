@@ -59,6 +59,7 @@ function localeHref(target: Locale): string {
           href={localeHref(code)}
           lang={code}
           hreflang={code}
+          data-language-select
           data-locale={code}
           aria-current={lang === code ? 'page' : undefined}
         >

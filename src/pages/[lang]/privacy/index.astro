@@ -1,0 +1,121 @@
+---
+/**
+ * /[lang]/privacy/ — the privacy notice.
+ *
+ * Added in MN-TRACK-002 because measurement is now a visitor's choice: the
+ * consent banner needs somewhere honest to point, and the notice has to describe
+ * what the analytics component actually does. The wording lives in
+ * `src/data/privacy.ts` next to the code it describes.
+ */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteHeader from '../../../components/SiteHeader.astro';
+import SiteFooter from '../../../components/SiteFooter.astro';
+import MobileChrome from '../../../components/MobileChrome.astro';
+import { privacyCopy } from '../../../data/privacy';
+import { locales, dictionaries, type Locale } from '../../../i18n';
+
+export function getStaticPaths() {
+  return locales.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as Locale;
+const copy = privacyCopy[lang];
+const t = dictionaries[lang];
+const path = `/${lang}/privacy/`;
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebPage',
+  name: copy.title,
+  description: copy.description,
+  inLanguage: lang,
+  url: `${Astro.site ?? 'https://www.mariyasnaturals.in'}${path}`,
+  isPartOf: {
+    '@type': 'WebSite',
+    name: 'Mariyas Naturals',
+    url: Astro.site ?? 'https://www.mariyasnaturals.in',
+  },
+  publisher: { '@type': 'Organization', name: 'Mariyas Naturals' },
+};
+---
+
+<BaseLayout
+  lang={lang}
+  title={copy.title}
+  description={copy.description}
+  path={path}
+  pageSchema={schema}
+  breadcrumbs={[
+    { name: t.home, path: `/${lang}/` },
+    { name: copy.title, path },
+  ]}
+>
+  <SiteHeader lang={lang} />
+  <main id="main" tabindex="-1">
+    <article class="lg-section privacy">
+      <div class="lg-shell privacy__inner">
+        <header class="privacy__head">
+          <p class="lg-eyebrow">Mariyas Naturals</p>
+          <h1>{copy.heading}</h1>
+          <p class="privacy__updated">{copy.updated}</p>
+          <p class="privacy__intro">{copy.intro}</p>
+        </header>
+
+        {copy.sections.map((section) => (
+          <section class="privacy__section">
+            <h2>{section.heading}</h2>
+            {section.paragraphs.map((paragraph) => (
+              <p>{paragraph}</p>
+            ))}
+          </section>
+        ))}
+
+        <section class="privacy__section privacy__contact">
+          <h2>{copy.contactHeading}</h2>
+          <p>{copy.contactBody}</p>
+        </section>
+      </div>
+    </article>
+  </main>
+  <SiteFooter lang={lang} />
+  <MobileChrome lang={lang} />
+</BaseLayout>
+
+<style>
+  .privacy__inner {
+    max-width: 68ch;
+  }
+
+  .privacy__head h1 {
+    margin: 0.2rem 0 0.4rem;
+  }
+
+  .privacy__updated {
+    font-size: 0.85rem;
+    opacity: 0.75;
+    margin: 0 0 1rem;
+  }
+
+  .privacy__intro {
+    font-size: 1.02rem;
+    margin-bottom: 1.6rem;
+  }
+
+  .privacy__section {
+    margin-bottom: 1.5rem;
+  }
+
+  .privacy__section h2 {
+    font-size: 1.1rem;
+    margin: 0 0 0.45rem;
+  }
+
+  .privacy__section p {
+    margin: 0 0 0.7rem;
+    line-height: 1.65;
+  }
+
+  .privacy__contact {
+    border-top: 1px solid rgba(28, 26, 23, 0.12);
+    padding-top: 1.1rem;
+  }
+</style>

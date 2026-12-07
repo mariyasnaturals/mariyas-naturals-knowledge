@@ -26,7 +26,10 @@ const image = collectionImage(category, t);
   page={{
     kind: 'product',
     lang,
-    title: `${t.categories[category]} · ${t.collectionLocation}`,
+    title:
+      category === 'hair-care'
+        ? t.hairCareTitle
+        : `${t.categories[category]} · ${t.collectionLocation}`,
     description: t.categoryDescriptions[category],
     eyebrow: t.categories[category],
     sources: [],
@@ -45,6 +48,18 @@ const image = collectionImage(category, t);
       />
     </div>
   )}
+  {category === 'hair-care' && (
+    <aside class="collection-guide" aria-labelledby="collection-guide-heading">
+      <h2 id="collection-guide-heading" class="collection-guide-heading">
+        {t.hairCareGuideHeading}
+      </h2>
+      <p>{t.hairCareGuideText}</p>
+      <p class="collection-guide-links">
+        <a href={`/${lang}/hair-oil/`}>{t.hairCareGuideLink} →</a>
+      </p>
+    </aside>
+  )}
+
   <section aria-label={t.categories[category]}>
     <h2 class="collection-list-heading">{t.categories[category]}</h2>
     <CatalogueGrid products={items} t={t} lang={lang} />

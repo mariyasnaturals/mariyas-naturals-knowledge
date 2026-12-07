@@ -426,6 +426,74 @@ section {
   width: fit-content;
   margin: 1.5rem 0;
 }
+.catalogue-lede {
+  max-width: 62ch;
+  margin-block: 0 1.6rem;
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--color-deep);
+}
+.collection-guide {
+  border: 1px solid #3b745026;
+  padding: 1.2rem 1.4rem;
+  margin-block: 0 2rem;
+  display: grid;
+  gap: 0.6rem;
+  max-width: 68ch;
+}
+.collection-guide-heading {
+  font-size: 1.2rem;
+}
+.collection-guide p {
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+.collection-guide-links a {
+  font-weight: 600;
+}
+
+/* Price and purchase call to action.
+   The figure is the store's own, printed with the date it was captured; the
+   store stays the authority, and an out-of-date capture is obvious on the page. */
+.purchase {
+  display: grid;
+  gap: 0.55rem;
+  margin-block: 1.4rem 1rem;
+}
+.purchase .button {
+  justify-self: start;
+}
+.purchase-price {
+  font-size: 0.9rem;
+  color: var(--color-deep);
+}
+.purchase-price strong {
+  font-size: 1.15rem;
+}
+.purchase-note {
+  font-size: 0.78rem;
+  color: #5d5a50;
+  max-width: 42ch;
+}
+.buy-steps {
+  border-top: 1px solid #3b745026;
+  padding-top: 1.2rem;
+  display: grid;
+  gap: 0.7rem;
+}
+.buy-steps h2 {
+  font-size: 1.15rem;
+}
+.buy-steps ol {
+  display: grid;
+  gap: 0.45rem;
+  padding-inline-start: 1.1rem;
+  font-size: 0.88rem;
+}
+.buy-note {
+  font-size: 0.78rem;
+  color: #5d5a50;
+}
 .store-section .commerce-status {
   margin-inline: auto;
   color: var(--color-gold);

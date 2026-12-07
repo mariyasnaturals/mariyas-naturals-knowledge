@@ -13,6 +13,7 @@
  */
 import BrandMark from './living/BrandMark.astro';
 import { dictionaries, type Locale } from '../i18n';
+import { consentCopy } from '../data/consent';
 import { footerCopy } from '../data/living-copy';
 import { activeCollectionKeys, collectionPath } from '../data/collections';
 import {
@@ -36,6 +37,7 @@ interface Props {
 const { lang } = Astro.props;
 const t = dictionaries[lang];
 const c = footerCopy[lang];
+const consent = consentCopy[lang];
 const year = new Date().getFullYear();
 
 /** Only categories that actually hold a visible product and a built route. */
@@ -142,15 +144,34 @@ const collections = activeCollectionKeys
             </a>
           </li>
           <li>
-            <a href={whatsapp.href} rel="noopener">
+            <a href={whatsapp.footerHref} rel="noopener" data-whatsapp>
               <span class="lg-footer__hint">{c.whatsappLabel}</span>
               {whatsapp.display}
             </a>
           </li>
           <li>
-            <a href={storeLinks.shop} rel="noopener">
+            <a href={storeLinks.shop} rel="noopener" data-outbound-store>
               {t.shopProducts}
             </a>
+          </li>
+          <li>
+            <a href={`/${lang}/privacy/`} data-privacy-link>
+              {consent.privacy}
+            </a>
+          </li>
+          <li>
+            {/*
+              Revealed by the analytics component only on a measured build and
+              an approved host; a staging build never shows a dead control.
+            */}
+            <button
+              type="button"
+              class="lg-footer__settings"
+              data-consent-open
+              hidden
+            >
+              {consent.settings}
+            </button>
           </li>
           {c.legal.map((line) => (
             <li>

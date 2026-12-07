@@ -1,0 +1,292 @@
+---
+/**
+ * Certification cards.
+ *
+ * Each document keeps its whole page in the frame (object-fit: contain on a 4:3
+ * tile), and its printed text is repeated in HTML so the page stays useful when
+ * images are off, and so a reader can quote exactly what the paper says.
+ */
+import { assetById } from '../data/awards-gallery';
+import type { CertificateDoc } from '../data/certificates';
+import type { Locale } from '../i18n';
+
+export interface CertificateLabels {
+  issuer: string;
+  reference: string;
+  issued: string;
+  validUntil: string;
+  products: string;
+  printedAs: string;
+  redaction: string;
+  openDocument: string;
+  zoomHint: string;
+}
+
+interface Props {
+  documents: readonly CertificateDoc[];
+  lang: Locale;
+  labels: CertificateLabels;
+  /** Localised label for the destination printed on a letter, when it differs. */
+  printedDestination?: (doc: CertificateDoc) => string | undefined;
+}
+
+const { documents, lang, labels, printedDestination } = Astro.props;
+
+const formatDate = (iso: string) => {
+  const [year, month, day] = iso.split('-');
+  return `${day}.${month}.${year}`;
+};
+
+const srcset = (variants: readonly { width: number; path: string }[]) =>
+  variants.map((variant) => `${variant.path} ${variant.width}w`).join(', ');
+---
+
+<ul class="cert-list">
+  {documents.map((doc) => {
+    const asset = assetById.get(doc.id);
+    if (!asset) throw new Error(`Missing certificate asset: ${doc.id}`);
+    const name = doc.name[lang];
+    const printed = printedDestination?.(doc);
+    return (
+      <li class="cert-card">
+        <a
+          class="cert-card__frame"
+          href={asset.full}
+          data-viewer-open
+          data-viewer-src={asset.full}
+          data-viewer-srcset={srcset(asset.variants)}
+          data-viewer-width={asset.naturalWidth}
+          data-viewer-height={asset.naturalHeight}
+          data-viewer-caption={`${name} — ${doc.reference}`}
+          data-viewer-type="document"
+        >
+          <img
+            src={asset.thumb}
+            srcset={srcset(asset.variants)}
+            sizes="(min-width: 900px) 30vw, 44vw"
+            width={asset.variants[0].width}
+            height={asset.variants[0].height}
+            alt={`${name} — ${doc.issuer}, ${doc.reference}`}
+            loading="lazy"
+            decoding="async"
+          />
+        </a>
+
+        <div class="cert-card__body">
+          <h3 class="cert-card__name">{name}</h3>
+          <dl class="cert-card__facts">
+            <div>
+              <dt>{labels.issuer}</dt>
+              <dd>{doc.issuer}</dd>
+            </div>
+            <div>
+              <dt>{labels.reference}</dt>
+              <dd>{doc.reference}</dd>
+            </div>
+            <div>
+              <dt>{labels.issued}</dt>
+              <dd>{formatDate(doc.issuedOn)}</dd>
+            </div>
+            {doc.expiresOn && (
+              <div>
+                <dt>{labels.validUntil}</dt>
+                <dd>{formatDate(doc.expiresOn)}</dd>
+              </div>
+            )}
+            {printed && (
+              <div>
+                <dt>{labels.printedAs}</dt>
+                <dd>{printed}</dd>
+              </div>
+            )}
+          </dl>
+
+          <p class="cert-card__scope">{doc.scope[lang]}</p>
+
+          {doc.products && (
+            <details class="cert-card__products">
+              <summary>
+                {labels.products} ({doc.products.length})
+              </summary>
+              <ul>
+                {doc.products.map((product) => (
+                  <li>{product}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+
+          {doc.note && <p class="cert-card__note">{doc.note[lang]}</p>}
+          {doc.redaction && (
+            <p class="cert-card__redaction">
+              {labels.redaction}: {doc.redaction[lang]}
+            </p>
+          )}
+
+          <p class="cert-card__actions">
+            <a
+              href={asset.full}
+              data-viewer-open
+              data-viewer-src={asset.full}
+              data-viewer-srcset={srcset(asset.variants)}
+              data-viewer-width={asset.naturalWidth}
+              data-viewer-height={asset.naturalHeight}
+              data-viewer-caption={`${name} — ${doc.reference}`}
+              data-viewer-type="document"
+            >
+              {labels.openDocument}
+            </a>
+            <span class="cert-card__hint">{labels.zoomHint}</span>
+          </p>
+        </div>
+      </li>
+    );
+  })}
+</ul>
+
+<style>
+  .cert-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: clamp(1rem, 2.4vw, 1.6rem);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (min-width: 900px) {
+    .cert-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .cert-list--wide {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .cert-card {
+    display: grid;
+    gap: 0.9rem;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    border: var(--lg-hairline);
+    border-radius: var(--lg-radius-lg);
+    background: #fffdf7;
+    padding: clamp(0.8rem, 1.8vw, 1.1rem);
+    box-shadow: var(--lg-shadow-card);
+  }
+
+  @media (min-width: 560px) {
+    .cert-card {
+      grid-template-columns: minmax(0, 0.62fr) minmax(0, 1fr);
+      gap: 1rem;
+    }
+  }
+
+  .cert-card__frame {
+    display: grid;
+    place-items: center;
+    /* Documents are portrait; a 3:4 tile keeps all of them the same shape. */
+    aspect-ratio: 3 / 4;
+    width: 100%;
+    align-self: start;
+    overflow: hidden;
+    border: var(--lg-hairline);
+    border-radius: var(--lg-radius);
+    background: var(--lg-ivory-deep);
+  }
+
+  .cert-card__frame:focus-visible {
+    outline: 3px solid var(--lg-botanical);
+    outline-offset: 3px;
+  }
+
+  .cert-card__frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .cert-card__name {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+    line-height: 1.35;
+    color: var(--lg-ink);
+  }
+
+  .cert-card__facts {
+    margin: 0 0 0.6rem;
+    display: grid;
+    gap: 0.25rem;
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+
+  .cert-card__facts dt {
+    color: var(--lg-ink-mute);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-size: 0.68rem;
+  }
+
+  .cert-card__facts dd {
+    margin: 0;
+    color: var(--lg-ink);
+  }
+
+  .cert-card__scope,
+  .cert-card__note,
+  .cert-card__redaction {
+    margin: 0 0 0.5rem;
+    font-size: 0.85rem;
+    line-height: 1.55;
+    color: var(--lg-ink-soft);
+  }
+
+  .cert-card__note {
+    color: var(--lg-ink-mute);
+  }
+
+  .cert-card__redaction {
+    font-size: 0.78rem;
+    color: var(--lg-ink-mute);
+  }
+
+  .cert-card__products {
+    margin: 0 0 0.6rem;
+    font-size: 0.85rem;
+  }
+
+  .cert-card__products summary {
+    cursor: pointer;
+    color: var(--lg-botanical);
+    font-weight: 600;
+  }
+
+  .cert-card__products ul {
+    margin: 0.4rem 0 0;
+    padding-left: 1.1rem;
+    line-height: 1.5;
+    color: var(--lg-ink-soft);
+  }
+
+  .cert-card__actions {
+    margin: 0.35rem 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    align-items: baseline;
+  }
+
+  .cert-card__actions a {
+    color: var(--lg-botanical);
+    font-weight: 600;
+    text-underline-offset: 3px;
+  }
+
+  .cert-card__hint {
+    font-size: 0.76rem;
+    color: var(--lg-ink-mute);
+  }
+</style>

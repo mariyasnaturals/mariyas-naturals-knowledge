@@ -1,41 +1,41 @@
 # Technical SEO audit — built by `scripts/validate-seo.mjs`
 
-Generated: 2026-11-17T12:25:02.443Z
-Origin: `https://www.mariyasnaturals.cloud` · indexable: `false` · publication switches: `awards=false`, `certifications=false`
+Generated: 2026-12-07T15:39:30.708Z
+Origin: `https://www.mariyasnaturals.cloud` · indexable: `false` · publication switches: `awards=true`, `certifications=true`
 
 ## Pages
 
 | Measure | Value |
 | --- | --- |
-| HTML pages | 351 |
-| Exactly one `<h1>` | 351 / 351 |
+| HTML pages | 356 |
+| Exactly one `<h1>` | 356 / 356 |
 | Pages with a skipped heading level | 0 |
-| Titles | median 41, longest 65 |
-| Meta descriptions | median 128, shortest 72 |
-| Images | 1738, without `alt` 0 |
-| Internal links checked | 10440, unresolved 0 |
-| Sitemap URLs | 340 |
+| Titles | median 43, longest 65 |
+| Meta descriptions | median 132, shortest 72 |
+| Images | 1868, without `alt` 0 |
+| Internal links checked | 13284, unresolved 0 |
+| Sitemap URLs | 355 |
 
 ## Structured data (node occurrences)
 
 | Type | Count |
 | --- | --- |
-| `Organization` | 351 |
-| `WebSite` | 351 |
-| `BreadcrumbList` | 340 |
+| `Organization` | 356 |
+| `WebSite` | 356 |
+| `BreadcrumbList` | 345 |
 | `ItemPage` | 295 |
-| `CollectionPage` | 30 |
-| `WebPage` | 16 |
+| `CollectionPage` | 40 |
+| `WebPage` | 11 |
 | `FAQPage` | 5 |
 | `WebApplication` | 5 |
 
 ## Longest titles
 
-- 65 — `/hi/`
-- 64 — `/kn/`
-- 64 — `/ta/`
-- 62 — `/en/`
-- 62 — `/`
+- 65 — `/ta/`
+- 64 — `/hi/`
+- 64 — `/ta/collections/skin-care/`
+- 63 — `/en/certifications/`
+- 63 — `/kn/`
 
 ## Shortest meta descriptions
 

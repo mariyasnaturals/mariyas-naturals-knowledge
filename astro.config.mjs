@@ -34,6 +34,9 @@ const ALLOWED_HOSTS = [
 export default defineConfig({
   site: site.url,
   output: 'static',
+  // A second build of the same source, with measurement enabled, is produced for
+  // the analytics regression suite; it must not overwrite the release output.
+  outDir: process.env.ASTRO_OUT_DIR || './dist',
   trailingSlash: 'always',
   // The review preview is served through an external proxy host; it must be
   // allowed explicitly or Vite blocks every request with HTTP 403.

@@ -7,6 +7,7 @@ import {
   productHref,
   groupCopy,
 } from '../data/showcase';
+import { purchaseReference, tagPurchaseUrl } from '../data/attribution';
 import type { Dictionary, Locale } from '../i18n';
 interface Props {
   t: Dictionary;
@@ -50,7 +51,18 @@ const descriptions: Record<string, Record<Locale, string>> = {
       {showcaseItems.map((item) => (
         <article class="featured-card" id={item.id}>
           {item.image && (
-            <a class="featured-media" href={item.href} rel="noopener">
+            <a
+              class="featured-media"
+              href={tagPurchaseUrl(
+                item.href,
+                purchaseReference(item.storeProductId),
+              )}
+              rel="noopener"
+              data-outbound-product
+              data-product-id={`store-${item.storeProductId}`}
+              data-product-store-id={String(item.storeProductId)}
+              data-product-name={item.officialName}
+            >
               <ApprovedImage
                 lang={lang}
                 image={item.image}
@@ -62,7 +74,18 @@ const descriptions: Record<string, Record<Locale, string>> = {
             <p class="eyebrow-gold">{groupCopy[item.group][lang].label}</p>
             <h3 lang="en">{item.officialName}</h3>
             <p>{descriptions[item.id][lang]}</p>
-            <a class="featured-cta" href={item.href} rel="noopener">
+            <a
+              class="featured-cta"
+              href={tagPurchaseUrl(
+                item.href,
+                purchaseReference(item.storeProductId),
+              )}
+              rel="noopener"
+              data-outbound-product
+              data-product-id={`store-${item.storeProductId}`}
+              data-product-store-id={String(item.storeProductId)}
+              data-product-name={item.officialName}
+            >
               {t.buy}
               <ArrowIcon />
             </a>

@@ -56,7 +56,21 @@ const isApprovedOutbound = (url) =>
   approvedOutboundOrigins.has(url.origin) ||
   (url.origin === 'https://wa.me' && url.username === '');
 
-/** Every outbound store link must be an exact official storefront URL. */
+/**
+ * Every outbound store link must be an exact official storefront URL.
+ *
+ * Since MN-TRACK-001 a *purchase* link may carry the site's own attribution
+ * parameters and nothing else:
+ *
+ *   mn_source=static_in   — which site the click started on
+ *   mn_ref=MN-IN[-PACK]   — which page or pack the visitor came from
+ *
+ * Those two are constants. Anyone else's parameter (a click id, a campaign
+ * string, a session token) is still a failure, because this site must not become
+ * a place where somebody else's tracking rides along.
+ */
+const ATTRIBUTION_PARAMS = new Set(['mn_source', 'mn_ref']);
+
 function assertStoreLink(href, where) {
   const url = new URL(href);
   assert.equal(url.origin, storeOrigin, `Unofficial store origin: ${where}`);
@@ -65,7 +79,26 @@ function assertStoreLink(href, where) {
     storePathPrefixes.some((prefix) => url.pathname.startsWith(prefix)),
     `Store link must target /shop/, /product/ or /product-category/: ${href}`,
   );
-  assert.equal(url.search, '', 'No tracking parameters on store links');
+  for (const key of url.searchParams.keys()) {
+    assert.ok(
+      ATTRIBUTION_PARAMS.has(key),
+      `Unapproved parameter "${key}" on a store link: ${href}`,
+    );
+  }
+  if (url.searchParams.has('mn_source')) {
+    assert.equal(
+      url.searchParams.get('mn_source'),
+      'static_in',
+      `mn_source must be the constant "static_in": ${href}`,
+    );
+  }
+  if (url.searchParams.has('mn_ref')) {
+    assert.match(
+      url.searchParams.get('mn_ref'),
+      /^MN-IN(-[A-Z0-9]+)?$/,
+      `mn_ref must be a pack reference such as MN-IN-200ML: ${href}`,
+    );
+  }
 }
 
 for (const lang of locales) {
@@ -156,15 +189,26 @@ for (const lang of locales) {
   assert.match(tile.attr('href'), /^https:\/\/www\.mariyasnaturals\.com\//);
   assert.equal(tile.find('[data-offer-a]').length, 1);
   assert.equal(tile.find('[data-offer-b]').length, 1);
-  // The tile alternates a localised call to action with the exact, verified
-  // discount wording the owner approved; the claim itself is never translated.
+  // The tile alternates a localised call to action with an offer message. The
+  // discount wording ("SAVE UP TO 20%") may only appear while `hairOilOffer`
+  // is marked verified; the 2026-11-16 reading cannot be refreshed, so the
+  // non-numeric fallback is what ships (MN-SEO-005 §2).
   assert.ok(tile.find('[data-offer-a]').text().trim().length > 0);
   if (lang === 'en')
     assert.equal(
       tile.find('[data-offer-a]').text().trim().toUpperCase(),
       'BUY NOW',
     );
-  assert.equal(tile.find('[data-offer-b]').text().trim(), 'SAVE UP TO 20%');
+  const { hairOilOffer } = await import('../src/data/store.ts');
+  assert.equal(
+    tile.find('[data-offer-b]').text().trim(),
+    hairOilOffer.verified ? hairOilOffer.message : hairOilOffer.fallbackMessage,
+    'the offer tile does not match the offer verification state',
+  );
+  assert.ok(
+    !/%|₹/.test(tile.find('[data-offer-b]').text()),
+    'the offer tile publishes a numeric discount while the store has not been re-read',
+  );
   assert.equal(
     chrome.find('.shop-fab').attr('href'),
     `${storeOrigin}/shop/`,

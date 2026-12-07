@@ -31,6 +31,8 @@ const categories = (Object.keys(t.categories) as ProductCategory[]).filter(
     pageSchema: collectionSchema(products, lang),
   }}
 >
+  <p class="catalogue-lede">{t.catalogueText}</p>
+
   <nav class="collection-nav" aria-label={t.catalogue}>
     {categories.map((category) => (
       <a href={`#${category}`}>

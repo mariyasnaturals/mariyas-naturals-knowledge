@@ -15,6 +15,7 @@
  */
 
 import { isPubliclyVisible } from './product-visibility';
+import { purchaseReference, tagPurchaseUrl } from './attribution';
 import type { Locale } from '../i18n';
 import type { Localized } from './living-copy';
 
@@ -587,6 +588,11 @@ export interface RitualProduct {
   /** Verified permalink. */
   href: string;
   storeProductId: number;
+  /**
+   * The store SKU, joined from the catalogue record, so a click from the finder
+   * is reported with the same `product_sku` as a click from a product page.
+   */
+  sku?: string;
   /** Which concerns this product is a sensible cosmetic fit for. */
   cares: string[];
   /** Local approved image, when we legitimately hold one. */
@@ -767,9 +773,29 @@ const ritualCandidates: readonly RitualProduct[] = [
  * visible. A hidden-pending-photo product is never recommended, linked or
  * counted.
  */
-export const ritualProducts: readonly RitualProduct[] = ritualCandidates.filter(
-  (product) => isPubliclyVisible(product.storeProductId),
-);
+export const ritualProducts: readonly RitualProduct[] = ritualCandidates
+  .filter((product) => isPubliclyVisible(product.storeProductId))
+  /*
+   * Every one of these permalinks is only ever rendered as a "view product"
+   * button in the finder's results, i.e. as a purchase link, so it carries the
+   * site's attribution (MN-TRACK-001) exactly like the product pages do. The
+   * canonical permalink stays on the candidate record above, which is what the
+   * link validators compare against.
+   */
+  .map((product) => ({
+    ...product,
+    href: tagPurchaseUrl(
+      product.href,
+      purchaseReference(product.storeProductId),
+    ),
+    /*
+     * The catalogue id is `mn-<sku>` for every record in the manifest (asserted
+     * by `tests/attribution.test.mjs`). Deriving the SKU here keeps the full
+     * catalogue manifest — which still holds the 26 hidden listings — out of the
+     * Ritual Finder's client bundle; importing it would ship them to browsers.
+     */
+    sku: product.id.replace(/^mn-/, ''),
+  }));
 
 /** Shown when the answers cannot support a real match. Never fabricated. */
 export const fallbackProductIds = ['mn-89552', 'mn-19187'] as const;

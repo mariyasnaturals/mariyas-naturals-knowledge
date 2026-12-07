@@ -19,7 +19,10 @@ import { pillarCopy, pillarReviews } from '../../../data/pillar';
 import { claimText } from '../../../data/knowledge-gates';
 import { collectionPath } from '../../../data/collections';
 import { storeLinks } from '../../../data/store';
-import { locales, type Locale } from '../../../i18n';
+import { hairOilEditions, offerFor, purchaseUrl } from '../../../data/products';
+import { formatStorePrice } from '../../../data/product-links';
+import { showNumericPrices } from '../../../data/price-status';
+import { dictionaries, locales, type Locale } from '../../../i18n';
 
 export function getStaticPaths() {
   return locales.map((lang) => ({ params: { lang } }));
@@ -27,6 +30,38 @@ export function getStaticPaths() {
 
 const lang = Astro.params.lang as Locale;
 const copy = pillarCopy[lang];
+const t = dictionaries[lang];
+
+/**
+ * Both editions are resolved through the same mapping every other call to
+ * action uses, so the pillar cannot drift from the product pages. The price
+ * beside each pack is the store's own figure, printed with the date it was read.
+ */
+const dateFormat = new Intl.DateTimeFormat(lang, {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const editions = hairOilEditions.map((product) => {
+  const offer = offerFor(product);
+  return {
+    volume: product.sources[0]!.id === 3008 ? '200 ml' : '500 ml',
+    productId: product.id,
+    storeProductId: String(product.sources[0]!.id),
+    sku: offer?.sku,
+    name: product.name.en,
+    href: purchaseUrl(product),
+    price: offer ? formatStorePrice(offer) : '',
+    recorded: offer
+      ? dateFormat.format(new Date(`${offer.verifiedOn}T00:00:00Z`))
+      : '',
+    verifiedOn: offer?.verifiedOn ?? '',
+    inStock: offer?.inStock ?? false,
+  };
+});
+const editionFor = (volume: string) =>
+  editions.find((edition) => edition.volume === volume);
 
 /** Only a published claim can reach the page; today that is the Kerala location. */
 const madeInKerala = claimText('kerala-manufacture-location', lang);
@@ -74,31 +109,69 @@ const storeHrefs = {
         </h2>
         <p class="pillar__note">{copy.sizesNote}</p>
         <ul class="pillar__size-list">
-          {copy.sizes.map((size) => (
-            <li class="pillar__size">
-              <p class="pillar__size-volume">{size.volume}</p>
-              <p class="pillar__size-note">{size.note}</p>
-              <a
-                class="pillar__buy"
-                href={size.href}
-                rel="noopener"
-                aria-label={`${size.volume} — ${copy.ctaLabel}`}
-              >
-                {copy.ctaLabel}
-              </a>
-              <a
-                class="pillar__detail"
-                href={
-                  size.volume === '200 ml'
-                    ? storeHrefs.product200
-                    : storeHrefs.product500
-                }
-              >
-                {copy.productPage}
-              </a>
-            </li>
-          ))}
+          {copy.sizes.map((size) => {
+            const edition = editionFor(size.volume);
+            return (
+              <li class="pillar__size">
+                <p class="pillar__size-volume">{size.volume}</p>
+                <p class="pillar__size-note">{size.note}</p>
+                {showNumericPrices && edition?.price && (
+                  <p class="pillar__size-price">
+                    <strong>{edition.price}</strong>{' '}
+                    <span>
+                      · {t.priceAsOf}{' '}
+                      <time datetime={edition.verifiedOn}>
+                        {edition.recorded}
+                      </time>
+                      {' · '}
+                      {edition.inStock ? t.inStockOn : t.outOfStockOn}
+                    </span>
+                  </p>
+                )}
+                {!showNumericPrices && edition?.href && (
+                  <p class="pillar__size-price pillar__size-price--live">
+                    {t.priceOnStore}
+                  </p>
+                )}
+                <a
+                  class="pillar__buy"
+                  href={edition?.href ?? size.href}
+                  rel="noopener"
+                  data-outbound-product
+                  data-product-id={edition?.productId}
+                  data-product-store-id={edition?.storeProductId}
+                  data-product-sku={edition?.sku}
+                  data-product-name={edition?.name}
+                  data-product-lang={lang}
+                  aria-label={`${size.volume} — ${copy.ctaLabel}`}
+                >
+                  {copy.ctaLabel}
+                </a>
+                <a
+                  class="pillar__detail"
+                  href={
+                    size.volume === '200 ml'
+                      ? storeHrefs.product200
+                      : storeHrefs.product500
+                  }
+                >
+                  {copy.productPage}
+                </a>
+              </li>
+            );
+          })}
         </ul>
+        {editions.length > 0 && (
+          <div class="pillar__steps-block">
+            <h3 class="pillar__h3">{t.buyStepsHeading}</h3>
+            <ol class="pillar__steps">
+              <li>{t.buyStep1}</li>
+              <li>{t.buyStep2}</li>
+              <li>{t.buyStep3}</li>
+            </ol>
+            <p class="pillar__note">{t.buyNote}</p>
+          </div>
+        )}
       </div>
 
       {copy.sections.map((section) => (
@@ -163,13 +236,30 @@ const storeHrefs = {
         </h2>
         <p class="pillar__body">{copy.ctaBody}</p>
         <p class="pillar__cta-actions">
-          <a class="pillar__buy" href={storeLinks.hairOil200} rel="noopener">
-            200 ml
+          {editions.map((edition) => (
+            <a
+              class="pillar__buy"
+              href={edition.href ?? storeLinks.shop}
+              data-outbound-store={edition.href ? undefined : ''}
+              rel="noopener"
+              data-outbound-product
+              data-product-id={edition.productId}
+              data-product-store-id={edition.storeProductId}
+              data-product-sku={edition.sku}
+              data-product-lang={lang}
+            >
+              {edition.volume}
+            </a>
+          ))}
+          <a class="pillar__detail" href={storeHrefs.collection}>
+            {copy.backToCollection}
           </a>
-          <a class="pillar__buy" href={storeLinks.hairOil500} rel="noopener">
-            500 ml
-          </a>
-          <a class="pillar__detail" href={storeLinks.shop} rel="noopener">
+          <a
+            class="pillar__detail"
+            href={storeLinks.shop}
+            rel="noopener"
+            data-outbound-store
+          >
             {copy.ctaLabel}
           </a>
         </p>
@@ -256,6 +346,32 @@ const storeHrefs = {
     margin: 0 0 0.9rem;
     line-height: 1.75;
     color: var(--lg-ink-soft);
+  }
+
+  .pillar__size-price {
+    margin: 0.15rem 0 0.6rem;
+    font-size: 0.86rem;
+    color: var(--lg-ink);
+  }
+
+  .pillar__steps-block {
+    margin-top: 1.6rem;
+    padding-top: 1.2rem;
+    border-top: var(--lg-hairline);
+  }
+
+  .pillar__h3 {
+    margin: 0 0 0.6rem;
+    font-size: 1.05rem;
+  }
+
+  .pillar__steps {
+    display: grid;
+    gap: 0.45rem;
+    margin: 0 0 0.8rem;
+    padding-inline-start: 1.1rem;
+    font-size: 0.92rem;
+    line-height: 1.6;
   }
 
   .pillar__note {

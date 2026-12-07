@@ -1,0 +1,96 @@
+/**
+ * Consent banner (MN-TRACK-002).
+ *
+ * A single fixed panel at the bottom of the viewport. While it is open the
+ * floating controls that share that edge — the chat trigger, the gold shop pill
+ * and the mobile tab bar — are removed from layout, so no two fixed elements can
+ * ever overlap. Nothing here moves anything else, so opening and closing the
+ * banner causes no layout shift.
+ */
+
+.consent {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 90;
+  background: var(--lg-cream, #f7f2e8);
+  border-top: 1px solid rgba(28, 26, 23, 0.14);
+  box-shadow: 0 -14px 34px rgba(28, 26, 23, 0.16);
+  padding: 0.9rem 0 calc(0.9rem + env(safe-area-inset-bottom, 0px));
+  color: var(--lg-ink, #1c1a17);
+}
+
+.consent[hidden] {
+  display: none;
+}
+
+.consent__inner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.consent__title {
+  margin: 0;
+  font-family: var(--lg-serif, Georgia, serif);
+  font-size: 1.02rem;
+  line-height: 1.3;
+}
+
+.consent__body {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  max-width: 62ch;
+}
+
+.consent__link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.consent__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+}
+
+.consent__actions .lg-btn {
+  min-height: 44px;
+}
+
+/* One fixed element at a time on the bottom edge. */
+html[data-consent-open] .care-trigger,
+html[data-consent-open] .shop-fab,
+html[data-consent-open] .mobile-chrome-bar {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .consent {
+    padding: 1rem 0 calc(1rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .consent__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 1.5rem;
+    row-gap: 0.35rem;
+  }
+
+  .consent__title {
+    grid-column: 1;
+  }
+
+  .consent__body {
+    grid-column: 1;
+  }
+
+  .consent__actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+}
