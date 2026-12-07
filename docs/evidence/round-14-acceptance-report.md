@@ -98,9 +98,11 @@ or confirm measurement stays off. Nothing else is needed from this side.
 
 ## 6. Responsive and viewer checks
 
-16 fresh screenshots in `docs/evidence/screenshots/` — `round-14-{awards,certifications}-{desktop,mobile}-{en,ml}.jpg`
-and the same four combinations with `-viewer-` for the opened lightbox, at
-1440 × 900 and 390 × 844 (2× DPR).
+20 fresh screenshots in `docs/evidence/screenshots/` — `round-14-{awards,certifications}-{desktop,mobile}-{en,ml}.jpg`,
+the same four combinations with `-viewer-` for the opened lightbox, and four
+`-mobile-{en,ml}-top.jpg` first-viewport shots (the full-page mobile captures are
+tens of thousands of pixels tall, which is fine for evidence and poor for
+reading). Viewports: 1440 × 900 and 390 × 844 at 2× DPR.
 
 Checked on both pages, both widths:
 
@@ -108,9 +110,37 @@ Checked on both pages, both widths:
 - full-screen viewer: `1 of 14` counter, zoom −/+, expand, close, pinch, swipe, prev/next, arrow keys, Esc, focus restore to the trigger;
 - captions readable and localised; language switcher, homepage recognition block, header/footer links reachable.
 
-One pre-existing cosmetic note: the fixed “Chat with Mariyas” bubble can overlap
-the left-hand gallery card at some scroll offsets on desktop. It is the site-wide
-care-assistant control, not an evidence-page defect, and was left alone.
+### One defect found, not fixed unilaterally
+
+At 320–430 px in **Malayalam and Kannada**, the fixed “Chat with Mariyas”
+trigger (bottom-left, above the mobile bar) is wide enough to touch the gold
+shop pill (bottom-right, same row). Measured on `/{lang}/certifications/`:
+at 390 px the Malayalam trigger runs x 14 → 257 and the shop pill starts at
+x 166; at 320 px the trigger runs 14 → 257 and the pill starts at 96. In English
+the two clear each other (trigger ends at 182, pill starts at 228 at 390 px),
+which is why no earlier screenshot showed it.
+
+Two candidate fixes were tried and both were backed out:
+
+- capping the trigger width makes it overlap anyway at 320 px (the pill is
+  210 px wide there, leaving 74 px), so the label would have to truncate to an
+  icon;
+- raising the trigger one row on small screens fixes the collision but moves it
+  into the space the footer reserves for fixed controls, and
+  `the footer links stay clear of every fixed control on small screens` fails —
+  correctly, because the footer's bottom padding is sized for the trigger's
+  current position.
+
+The remaining routes are a design decision, not a QA fix: shorten the ML/KN
+trigger label, let the trigger collapse to its icon below 480 px, or hide it
+while the shop pill is visible (the pattern the shop pill already uses over
+dense panels). All three change site-wide chrome, so this round reports the
+measurements instead of choosing. Everything else on both pages is clear of
+every fixed control at every release width.
+
+A second, smaller note: at some scroll offsets the trigger floats over a gallery
+card on desktop. That is inherent to a fixed control over a long page and does
+not cover a link or a control.
 
 ## 7. SEO / GEO / AEO — intact
 
