@@ -23,6 +23,7 @@
     "media:import": "node scripts/sync-com-catalogue.mjs",
     "fonts:prepare": "node scripts/prepare-fonts.mjs",
     "test:media-policy": "node scripts/validate-media-policy.mjs",
+    "test:evidence-privacy": "node scripts/validate-evidence-privacy.mjs",
     "measure:pages": "node scripts/measure-purchase-pages.mjs",
     "test:product-links": "node scripts/validate-product-links.mjs",
     "package:ci-staging": "node scripts/package-ci-staging.mjs",

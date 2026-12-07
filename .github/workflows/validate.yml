@@ -46,6 +46,8 @@ jobs:
       - run: npm run build
       - run: npm run test:static
       - run: npm run test:media-policy
+      - run: npm run test:evidence-privacy
+      - run: npm run test:product-links
       - run: npm run test:seo
       - name: Browser and accessibility checks
         run: |

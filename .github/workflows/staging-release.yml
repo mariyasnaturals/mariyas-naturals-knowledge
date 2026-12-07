@@ -55,6 +55,8 @@ jobs:
       - run: npm run build
       - run: npm run test:static
       - run: npm run test:media-policy
+      - run: npm run test:evidence-privacy
+      - run: npm run test:product-links
       - name: Browser and accessibility validation
         run: |
           npx playwright install --with-deps chromium

@@ -20,11 +20,24 @@ const BASE = (process.env.BASE_URL || 'http://127.0.0.1:4321').replace(
   '',
 );
 const LABEL = process.env.LABEL || 'run';
-const PAGES = [
-  { name: 'home', path: '/en/' },
-  { name: 'hair-oil pillar', path: '/en/hair-oil/' },
-  { name: 'hair oil 200 ml', path: '/en/products/mariyas-hair-oil-200-ml/' },
-];
+// Default: the three purchase-intent pages. Set PAGES to measure others with
+// the identical method, e.g. PAGES="awards=>/en/awards/,certifications=>/en/certifications/".
+const PAGES = process.env.PAGES
+  ? process.env.PAGES.split(',').map((entry) => {
+      const [name, path] = entry.split('=>').map((part) => part.trim());
+      if (!name || !path) {
+        throw new Error(`PAGES entry must be "name=>/path": ${entry}`);
+      }
+      return { name, path };
+    })
+  : [
+      { name: 'home', path: '/en/' },
+      { name: 'hair-oil pillar', path: '/en/hair-oil/' },
+      {
+        name: 'hair oil 200 ml',
+        path: '/en/products/mariyas-hair-oil-200-ml/',
+      },
+    ];
 const VIEWPORTS = [
   { name: 'mobile', width: 390, height: 844, throttle: true },
   { name: 'desktop', width: 1440, height: 900, throttle: false },
