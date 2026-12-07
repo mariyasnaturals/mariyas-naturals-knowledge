@@ -280,6 +280,12 @@ const pricesCurrent = showNumericPrices;
         link.className = 'care-card__link';
         link.href = product.storeUrl;
         link.rel = 'noopener';
+        // A suggested listing is a purchase link: report it as a product click
+        // with the catalogue id and the official name, not as a generic
+        // off-site click. (The assistant's index carries no SKU.)
+        link.dataset.outboundProduct = '';
+        link.dataset.productId = product.id;
+        link.dataset.productName = product.name;
         link.textContent = answers.seeListing;
 
         body.append(title, facts, link);

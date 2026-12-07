@@ -1,54 +1,57 @@
 ---
 /**
- * Measurement for the static site (MN-TRACK-002).
+ * Measurement for the static site (MN-TRACK-002, corrected in MN-FINAL-001).
  *
  * ## One tag, one stream, one page_view
  *
- * The owner has published GA4 property 564470913 with Measurement ID
+ * The owner publishes GA4 property 564470913 with Measurement ID
  * `G-1X77JJDQ9E` and a cross-domain container for the store. This component
  * loads **gtag.js directly** with that ID — not `GTM-PSX2JPXX`, which belongs to
  * the store and stays untouched. One tag means one `config` call and, because
  * `send_page_view` is `false`, exactly one `page_view` per page: the one this
  * file sends.
  *
- * ## Off until consent, and off by default in a build
+ * ## Three gates before anything is measured
  *
- * Two independent gates:
+ *  1. **Exact ID.** Only `PUBLISHED.measurementId` may switch measurement on. A
+ *     different — even well-formed — `G-` ID is ignored, so a stray environment
+ *     variable cannot point a release at another property.
+ *  2. **Host.** Only `mariyasnaturals.in` and `www.mariyasnaturals.in` send.
+ *     Staging, previews and the test runner are refused, so no automated or
+ *     staging traffic reaches the property. The local review flag
+ *     (`PUBLIC_ANALYTICS_DEBUG`) is honoured **only in a non-indexable build**,
+ *     so it can never appear in the production archive.
+ *  3. **Consent.** Before a choice, no tag is loaded, no request is made and no
+ *     cookie exists. Nothing that happened before the choice is remembered: there
+ *     is no event queue to replay. On the first "allow", the *current* page view
+ *     (and the current product view, on a product page) is recorded once, and
+ *     measurement starts from there.
  *
- *  1. **Build gate.** `PUBLIC_ANALYTICS_MEASUREMENT_ID` must be a real `G-` ID.
- *     An unset value builds an unmeasured site, which is what CI and the staging
- *     candidate are. `ACTIVATION.approved` is the release-blocking switch.
- *  2. **Host gate.** Only `mariyasnaturals.in` and `www.mariyasnaturals.in` may
- *     send. A staging host, a preview host or a test runner sends nothing, so no
- *     automated or staging traffic can reach the production property.
- *
- * Neither gate is enough on its own: measurement also waits for the visitor's
- * consent. Before consent **no tag is loaded at all**, so no request is made and
- * no cookie exists. Events raised before a choice are held in memory and flushed
- * only after the choice is `granted`; a rejection drops them.
+ * Withdrawal sends `consent update {analytics_storage: denied}`, deletes the
+ * analytics cookies and stops dispatch. Granting again restores
+ * `analytics_storage: granted` on the *same* tag — no second tag, no
+ * second `page_view`. Advertising signals are denied in every state and are
+ * never switched on.
  *
  * ## Events
  *
  *   page_view             { page_type, page_location }
  *   product_view          { product_id, product_store_id, product_sku, product_name }
  *   outbound_product_click{ product_id, product_store_id, product_sku, product_name,
- *                           link_url, destination_url }
- *   outbound_store_click  { link_url, destination_url }   (shop root, category, promo)
+ *                           mn_ref, link_url, destination_url }
+ *   outbound_store_click  { mn_ref, link_url, destination_url }
  *   whatsapp_click        { link_type: 'whatsapp', destination_url }
  *   language_select       { target_language }
- *   outbound_click        { link_url, destination_url, link_host }  (any other off-site link)
+ *   outbound_click        { link_url, destination_url, link_host }
  *
- * Every event also carries `origin_site: 'mariyasnaturals.in'`, `mn_source:
- * 'static_in'`, `page_language`, `page_path` and a sanitized `page_location`.
- * In an enabled build an event reaches GA4 as `gtag('event', …)`; in a build
- * with no ID the same event is pushed to the page's own `window.dataLayer` for
- * inspection, exactly as before this round.
+ * Every event carries `origin_site`, `mn_source`, `page_language`, `page_path`
+ * and a sanitized `page_location`. `mn_ref` is a separate, validated parameter on
+ * the two click events, not only a fragment inside `destination_url`.
  *
- * `outbound_product_click`, `outbound_store_click` and `whatsapp_click` are
- * clicks, never purchases. Nothing here sends `transaction_id`, `value`,
- * `currency` or any e-commerce payload, and nothing reads a form, an address or
- * the care assistant's text.
+ * Clicks are never purchases: nothing here sends `transaction_id`, `value`,
+ * `currency` or an e-commerce payload, and no form text is ever read.
  */
+import { site } from '../config/site';
 import {
   ACTIVATION,
   MEASUREMENT_ID_PATTERN,
@@ -62,14 +65,24 @@ interface Props {
 }
 
 const lang = Astro.props.lang ?? 'en';
-const supplied = import.meta.env.PUBLIC_ANALYTICS_MEASUREMENT_ID ?? '';
+const supplied = (import.meta.env.PUBLIC_ANALYTICS_MEASUREMENT_ID ?? '').trim();
+/**
+ * Only the exact approved identifier may measure. A valid-looking but different
+ * `G-` ID is treated as unmeasured rather than trusted.
+ */
 const measurementId =
-  ACTIVATION.approved && MEASUREMENT_ID_PATTERN.test(supplied.trim())
-    ? supplied.trim()
+  ACTIVATION.approved &&
+  MEASUREMENT_ID_PATTERN.test(supplied) &&
+  supplied === PUBLISHED.measurementId
+    ? supplied
     : '';
 const enabled = measurementId !== '';
-/** Local review only: lets a dev server or the tests exercise the real path. */
-const debug = import.meta.env.PUBLIC_ANALYTICS_DEBUG === 'true';
+/**
+ * Local review only. A production release is indexable, and an indexable build
+ * ignores this flag entirely, so the archive can never carry it.
+ */
+const debug =
+  import.meta.env.PUBLIC_ANALYTICS_DEBUG === 'true' && !site.indexable;
 const copy = consentCopy[lang];
 const crossDomain = [...PUBLISHED.crossDomain];
 const privacyHref = `/${lang}/privacy/`;
@@ -128,8 +141,12 @@ const privacyHref = `/${lang}/privacy/`;
       allowed: false,
       consent: 'unknown',
       tagLoaded: false,
+      /** Events actually handed to gtag, or recorded locally when unmeasured. */
       events: [],
-      queue: [],
+      /** Pre-consent (or post-withdrawal) interactions deliberately discarded. */
+      dropped: 0,
+      /** True once the current page view has been recorded for this page. */
+      sentInitial: false,
     };
     window.mariyasAnalytics = state;
     window.dataLayer = window.dataLayer || [];
@@ -143,30 +160,78 @@ const privacyHref = `/${lang}/privacy/`;
     const pageLanguage = document.documentElement.lang || 'en';
     const pagePath = location.pathname;
 
-    /** Parameters worth keeping in a recorded URL; everything else is dropped. */
-    const KEEP_PARAMS = /^(mn_source|mn_ref|mn_[a-z_]+|utm_[a-z]+)$/;
+    /* ------------------------------------------------------------ sanitising */
+
+    /** The only attribution value this site ever sets. */
+    const ALLOWED_SOURCE = 'static_in';
+    /** Pack references, exactly as the resolver writes them. */
+    const MN_REF = /^MN-IN(-[A-Z0-9]{1,12})?$/;
+    /** A conservative campaign-parameter value: short, opaque, no separators. */
+    const UTM_VALUE = /^[A-Za-z0-9][A-Za-z0-9._~-]{0,63}$/;
 
     /**
-     * Reduce a URL to what is useful in a report and safe to store: origin +
-     * path + attribution parameters, no fragment, no other query. This is also
-     * what protects `page_location` from carrying anything a visitor's address
-     * bar happens to contain.
+     * Would this value carry something about a person? An address, a phone
+     * number, a token. Truncation is not protection, so a value like this is
+     * dropped rather than shortened.
+     */
+    const looksPersonal = (value) =>
+      /@|%40|mailto|tel:|\+/.test(value) ||
+      /\d[\s-]?\d[\s-]?\d[\s-]?\d[\s-]?\d[\s-]?\d/.test(value);
+
+    /**
+     * Reduce a URL to what is useful in a report and safe to store.
+     *
+     * Kept: the origin, a bounded path, `mn_source` (only when it is exactly
+     * `static_in`), a well-formed `mn_ref`, and short opaque `utm_*` values.
+     * Dropped: everything else in the query, the fragment, any `mailto:`/`tel:`
+     * address, the WhatsApp number and the WhatsApp message text.
+     *
+     * A URL that cannot be parsed returns an empty string — never the raw input.
      */
     const sanitizeUrl = (value) => {
       if (!value) return '';
+      let url;
       try {
-        const url = new URL(value, location.origin);
-        const kept = new URLSearchParams();
-        for (const [key, val] of url.searchParams) {
-          if (KEEP_PARAMS.test(key)) kept.set(key, val.slice(0, 64));
-        }
-        const query = kept.toString();
-        const clean = url.origin + url.pathname + (query ? `?${query}` : '');
-        return clean.slice(0, 300);
+        url = new URL(value, location.origin);
       } catch {
-        return String(value).slice(0, 300);
+        return '';
+      }
+      if (url.protocol === 'mailto:' || url.protocol === 'tel:')
+        return url.protocol;
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+
+      const kept = new URLSearchParams();
+      if (url.searchParams.get('mn_source') === ALLOWED_SOURCE) {
+        kept.set('mn_source', ALLOWED_SOURCE);
+      }
+      const ref = url.searchParams.get('mn_ref');
+      if (ref && MN_REF.test(ref)) kept.set('mn_ref', ref);
+      for (const [key, val] of url.searchParams) {
+        if (!/^utm_[a-z]{1,16}$/.test(key)) continue;
+        if (!UTM_VALUE.test(val) || looksPersonal(val)) continue;
+        kept.set(key, val);
+      }
+
+      // The messaging service is useful context; the number and the pre-filled
+      // message are not, and the message can contain anything the visitor typed.
+      const messaging =
+        url.hostname === 'wa.me' || url.hostname === 'api.whatsapp.com';
+      const path = messaging ? '/' : url.pathname.slice(0, 200);
+      const query = kept.toString();
+      return (url.origin + path + (query ? `?${query}` : '')).slice(0, 300);
+    };
+
+    /** The validated pack reference carried by a purchase link, if any. */
+    const referenceOf = (value) => {
+      try {
+        const ref = new URL(value, location.origin).searchParams.get('mn_ref');
+        return ref && MN_REF.test(ref) ? ref : '';
+      } catch {
+        return '';
       }
     };
+
+    /* --------------------------------------------------------------- consent */
 
     state.allowed =
       debug === true || SITE_HOSTS.includes(location.hostname.toLowerCase());
@@ -207,7 +272,7 @@ const privacyHref = `/${lang}/privacy/`;
       const names = document.cookie
         .split(';')
         .map((entry) => entry.split('=')[0].trim())
-        .filter((name) => /^_g(a|id|at|cl)/.test(name));
+        .filter((name) => /^_g(a|id|at|cl|w)/.test(name));
       for (const name of names) {
         for (const domain of domains) {
           document.cookie =
@@ -234,12 +299,17 @@ const privacyHref = `/${lang}/privacy/`;
       }
     };
 
-    /**
-     * Load the Google tag exactly once, with automatic page views switched off
-     * and the published cross-domain list in the linker.
-     */
+    /* ------------------------------------------------------------------ tag */
+
+    const denyAds = () => ({
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+    });
+
+    /** Load the tag once, with automatic page views off and the linker set. */
     const loadTag = () => {
-      if (state.tagLoaded) return;
+      if (state.tagLoaded) return false;
       state.tagLoaded = true;
 
       window.gtag =
@@ -248,12 +318,8 @@ const privacyHref = `/${lang}/privacy/`;
           window.dataLayer.push(arguments);
         };
 
-      // Consent is already granted at this point; the advertising signals are
-      // denied unconditionally and are never switched on from this site.
       window.gtag('consent', 'default', {
-        ad_storage: 'denied',
-        ad_user_data: 'denied',
-        ad_personalization: 'denied',
+        ...denyAds(),
         analytics_storage: 'granted',
       });
       window.gtag('js', new Date());
@@ -263,8 +329,8 @@ const privacyHref = `/${lang}/privacy/`;
         allow_ad_personalization_signals: false,
         cookie_domain: 'auto',
         cookie_flags: 'SameSite=None;Secure',
-        // The four domains published in the owner's container. `accept_incoming`
-        // keeps the journey together when the visitor comes back from the store.
+        // The four domains published in the owner's container.
+        // `accept_incoming` keeps the journey together on the way back.
         linker: { domains: crossDomain, accept_incoming: true },
         page_location: sanitizeUrl(location.href),
         page_referrer: sanitizeUrl(document.referrer),
@@ -277,9 +343,29 @@ const privacyHref = `/${lang}/privacy/`;
         'https://www.googletagmanager.com/gtag/js?id=' +
         encodeURIComponent(measurementId);
       document.head.appendChild(tag);
+      return true;
+    };
 
-      const queued = state.queue.splice(0);
-      for (const item of queued) window.gtag('event', item.name, item.params);
+    /** Grant, including a re-grant after a withdrawal on the same page. */
+    const grant = () => {
+      loadTag();
+      if (typeof window.gtag === 'function') {
+        window.gtag('consent', 'update', {
+          ...denyAds(),
+          analytics_storage: 'granted',
+        });
+      }
+    };
+
+    /** Withdraw: deny, drop cookies, stop dispatch. The tag itself stays loaded. */
+    const withdraw = () => {
+      clearAnalyticsCookies();
+      if (typeof window.gtag === 'function') {
+        window.gtag('consent', 'update', {
+          ...denyAds(),
+          analytics_storage: 'denied',
+        });
+      }
     };
 
     const applyConsent = (choice, options = {}) => {
@@ -287,38 +373,35 @@ const privacyHref = `/${lang}/privacy/`;
       if (options.persist !== false) writeConsent(choice);
       hideBanner();
       if (choice === 'granted') {
-        loadTag();
-        return;
-      }
-      state.queue.length = 0;
-      clearAnalyticsCookies();
-      if (state.tagLoaded && typeof window.gtag === 'function') {
-        window.gtag('consent', 'update', {
-          ad_storage: 'denied',
-          ad_user_data: 'denied',
-          ad_personalization: 'denied',
-          analytics_storage: 'denied',
-        });
+        grant();
+        sendInitial();
+      } else {
+        withdraw();
       }
     };
 
+    /* --------------------------------------------------------------- events */
+
     /**
-     * Deliver one event. Disabled build: the page's own dataLayer, which is how
-     * every earlier round recorded the stream. Enabled build: gtag, once
-     * consent allows it, otherwise the in-memory queue.
+     * Deliver one event. Unmeasured builds record on the page's own dataLayer,
+     * which is what every earlier round documented and what a staging reviewer
+     * inspects. Measured builds send through gtag only after consent; before
+     * consent — or after a withdrawal — the interaction is discarded, never
+     * queued and never replayed later, and not even kept in the page's own
+     * debug record.
      */
     const deliver = (name, params) => {
       if (!enabled) {
         window.dataLayer.push(Object.assign({ event: name }, params));
-        return;
+        return true;
       }
-      if (!state.allowed) return;
-      if (state.consent === 'denied') return;
-      if (state.consent === 'granted' && state.tagLoaded) {
-        window.gtag('event', name, params);
-        return;
+      if (!state.allowed) return false;
+      if (state.consent !== 'granted' || !state.tagLoaded) {
+        state.dropped += 1;
+        return false;
       }
-      state.queue.push({ name, params });
+      window.gtag('event', name, params);
+      return true;
     };
 
     const record = (name, params) => {
@@ -332,31 +415,22 @@ const privacyHref = `/${lang}/privacy/`;
         },
         params || {},
       );
-      state.events.push({ name, params: payload });
-      deliver(name, payload);
+      if (deliver(name, payload)) state.events.push({ name, params: payload });
     };
 
-    // ------------------------------------------------------------------ gate
-    if (!enabled) {
-      for (const button of settingsButtons) button.hidden = true;
-    } else if (!state.allowed) {
-      // A staging, preview or test host measures nothing and asks nothing.
-      for (const button of settingsButtons) button.hidden = true;
-    } else {
-      for (const button of settingsButtons) button.hidden = false;
-      state.consent = readConsent();
-    }
-
-    // ------------------------------------------------------------- page view
     const productPage =
       /^\/(en|ml|hi|ta|kn)\/products\/[a-z0-9][a-z0-9-]*\/$/.test(pagePath);
-    record('page_view', {
-      page_type: productPage ? 'product' : 'page',
-    });
 
-    if (productPage) {
-      // The purchase CTA carries the store identity; reading it here keeps this
-      // component free of a second copy of the catalogue.
+    /**
+     * The current page, recorded once. Called at load when measurement is
+     * already allowed, or on the first "allow" — never again afterwards, so
+     * changing a preference can never produce a second page_view.
+     */
+    const sendInitial = () => {
+      if (state.sentInitial) return;
+      state.sentInitial = true;
+      record('page_view', { page_type: productPage ? 'product' : 'page' });
+      if (!productPage) return;
       const cta = document.querySelector('[data-outbound-product]');
       record('product_view', {
         page_type: 'product',
@@ -365,30 +439,45 @@ const privacyHref = `/${lang}/privacy/`;
         product_sku: cta?.getAttribute('data-product-sku') || '',
         product_name: cta?.getAttribute('data-product-name') || '',
       });
+    };
+
+    /* ------------------------------------------------------------------ boot */
+
+    if (!enabled || !state.allowed) {
+      for (const button of settingsButtons) button.hidden = true;
+    } else {
+      for (const button of settingsButtons) button.hidden = false;
+      state.consent = readConsent();
     }
 
-    if (enabled && state.allowed) {
-      if (state.consent === 'granted') loadTag();
-      else if (state.consent === 'unknown') showBanner();
+    if (!enabled) {
+      // Staging shape: no measurement, but the event stream is still recorded
+      // locally so a reviewer can inspect it.
+      sendInitial();
+    } else if (state.allowed) {
+      if (state.consent === 'granted') {
+        loadTag();
+        sendInitial();
+      } else if (state.consent === 'unknown') {
+        showBanner();
+      }
     }
 
-    // --------------------------------------------------------------- consent
     if (banner) {
       const accept = banner.querySelector('[data-consent-accept]');
       const reject = banner.querySelector('[data-consent-reject]');
-      if (accept) {
+      if (accept)
         accept.addEventListener('click', () => applyConsent('granted'));
-      }
-      if (reject) {
+      if (reject)
         reject.addEventListener('click', () => applyConsent('denied'));
-      }
     }
 
     for (const button of settingsButtons) {
       button.addEventListener('click', () => showBanner({ focus: true }));
     }
 
-    // ----------------------------------------------------------------- clicks
+    /* ---------------------------------------------------------------- clicks */
+
     document.addEventListener(
       'click',
       (event) => {
@@ -399,8 +488,8 @@ const privacyHref = `/${lang}/privacy/`;
 
         // One event per click: the specific handlers return, so the generic
         // off-site branch cannot fire as well. Nothing here calls
-        // preventDefault, so the browser's own navigation — and Google's linker
-        // decoration of the link — is untouched.
+        // preventDefault, so the browser's navigation — and Google's linker
+        // decoration — is untouched.
         if (anchor.hasAttribute('data-outbound-product')) {
           record('outbound_product_click', {
             product_id: anchor.getAttribute('data-product-id') || '',
@@ -408,6 +497,7 @@ const privacyHref = `/${lang}/privacy/`;
               anchor.getAttribute('data-product-store-id') || '',
             product_sku: anchor.getAttribute('data-product-sku') || '',
             product_name: anchor.getAttribute('data-product-name') || '',
+            mn_ref: referenceOf(link),
             link_url: sanitizeUrl(link),
             destination_url: sanitizeUrl(link),
           });
@@ -428,6 +518,7 @@ const privacyHref = `/${lang}/privacy/`;
         }
         if (anchor.hasAttribute('data-outbound-store')) {
           record('outbound_store_click', {
+            mn_ref: referenceOf(link),
             link_url: sanitizeUrl(link),
             destination_url: sanitizeUrl(link),
           });

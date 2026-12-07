@@ -48,6 +48,15 @@ export const PUBLISHED = Object.freeze({
  * `approved` is the one switch a release manager flips. While it is `false` the
  * build carries no measurement at all — no tag, no consent banner, no events —
  * which is the documented rollback (see docs/ga4-integration.md).
+ *
+ * Reconciliation (MN-FINAL-001 §2): an earlier handover summary said
+ * `ACTIVATION.approved = false`. That summary was out of date. The owner
+ * published the property and the container on 2026-12-07 and approved consent-
+ * based measurement with consent wording that must be corrected; this file —
+ * together with the release decision — is the record. Approval is not a waiver:
+ * nothing is measured until a visitor chooses "Allow measurement", and the
+ * activation flag stays release-blocking if the notice or the consent wording
+ * is not accepted.
  */
 export const ACTIVATION = Object.freeze({
   approved: true,
@@ -93,5 +102,9 @@ export const isMeasurementHost = (
  */
 export const resolveMeasurementId = (supplied: string | undefined): string => {
   const candidate = (supplied ?? '').trim();
-  return MEASUREMENT_ID_PATTERN.test(candidate) ? candidate : '';
+  // The published ID and nothing else. A merely tag-shaped string (`G-ABC123`)
+  // is not accepted: measurement is a decision about one specific property, and
+  // a typo that still looks like a tag would quietly create a second, empty
+  // property that nobody is monitoring.
+  return candidate === PUBLISHED.measurementId ? candidate : '';
 };

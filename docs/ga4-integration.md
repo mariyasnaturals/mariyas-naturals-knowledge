@@ -30,8 +30,9 @@ https://www.googletagmanager.com/gtag/js?id=G-1X77JJDQ9E
   container `GTM-PKMJ49G9` and the server container `GTM-K3MJQL4T` are not
   referenced anywhere. `scripts/validate-analytics.mjs` fails the build if any of
   the three appears in the output.
-- **No duplicate tag.** The loader sets `data-tag-loaded` state and a guard
-  before injecting the script; a second call returns immediately.
+- **No duplicate tag.** `loadTag()` returns immediately once `state.tagLoaded`
+  is true, so the script is injected once per page; the script is also marked
+  with `data-analytics-tag`, which the browser spec counts.
   `tests/browser/analytics-enabled.spec.ts` asserts exactly one
   `script[data-analytics-tag]` and exactly one tag request per page.
 - **No duplicate page views.** `config` is called with `send_page_view: false`,
@@ -45,13 +46,18 @@ https://www.googletagmanager.com/gtag/js?id=G-1X77JJDQ9E
   is the staging/rollback behaviour and it is what the older tests read.
 
 `window.mariyasAnalytics` exposes `{ measurementId, enabled, allowed, consent,
-tagLoaded, events, queue }` so a reviewer can inspect state in devtools.
+tagLoaded, sentInitial, dropped, events }` so a reviewer can inspect state in
+devtools. There is no `queue`: `dropped` counts what was refused, and `events`
+holds only what was actually delivered (or, in an unmeasured build, pushed to
+`dataLayer`).
 
 ## 2. Consent, and why the tag is not even loaded before it
 
 Two gates decide whether a page may measure at all:
 
-1. **Build gate** — `PUBLIC_ANALYTICS_MEASUREMENT_ID` must be a real `G-` ID and
+1. **Build gate** — `PUBLIC_ANALYTICS_MEASUREMENT_ID` must equal the published ID
+   `G-1X77JJDQ9E` exactly (a merely well-formed `G-` value is refused, so a typo
+   cannot silently create a second, unmonitored property) and
    `ACTIVATION.approved` must be true. An unset value (CI, staging, a fresh
    clone) builds a site with no tag, no banner and no identifier.
 2. **Host gate** — only `mariyasnaturals.in` and `www.mariyasnaturals.in` may
@@ -63,19 +69,32 @@ Two gates decide whether a page may measure at all:
 Neither gate is a substitute for consent. The third gate is the visitor:
 
 - **Before a choice, no tag is loaded at all.** No request to
-  `googletagmanager.com`, no cookie, nothing. Events raised in that state are held
-  in memory (`state.queue`) and are **not** pushed to `dataLayer`, so a later tag
-  load cannot replay them unnoticed.
-- **Allow** → the tag loads, consent defaults are set (`analytics_storage:
+  `googletagmanager.com`, no cookie, nothing. An interaction raised in that state
+  is **discarded**: it is counted in `state.dropped` and neither sent, stored, nor
+  replayed later. There is no queue to flush, so a later "Allow" cannot report a
+  click the visitor made while undecided.
+- **Allow** → the tag loads once, consent defaults are set (`analytics_storage:
 granted`; `ad_storage`, `ad_user_data`, `ad_personalization` denied), `config`
-  runs once, and the queued events are flushed.
-- **No, thank you** → the queue is dropped, no tag is requested, no cookie is
-  set. The choice is remembered in `localStorage` (`mariyas-analytics-consent`,
-  versioned) — a local preference, not a cookie.
+  runs once, and the **current** page is recorded: one `page_view`, plus
+  `product_view` on a product page. Nothing earlier is replayed, and a later
+  change of mind cannot produce a second `page_view`.
+- **No, thank you** → no tag, no request, no cookie. The click that dismissed the
+  banner is not reported either. The choice is remembered in `localStorage`
+  (`mariyas-analytics-consent`, versioned) — a local preference, not a cookie —
+  and a reload respects it.
 - **Withdraw** → "Cookie settings" in the footer reopens the banner; choosing
-  "No, thank you" calls `gtag('consent','update', {…denied})`, deletes `_ga*`
-  cookies for the domain and its parent, and stops further event dispatch on that
-  page.
+  "No, thank you" calls `gtag('consent','update', {…denied})`, deletes the
+  `_ga*` cookies it can reach, and stops further event dispatch on that page.
+- **Re-grant** → the same banner, "Allow measurement": the tag is already loaded,
+  so nothing is injected a second time; the component re-issues
+  `gtag('consent','update', { analytics_storage: 'granted' })` and interaction
+  reporting resumes, with still exactly one `page_view` for the page.
+- **The tag script stays loaded after withdrawal.** A loaded script cannot be
+  unloaded safely. What stops is measurement: the consent state is `denied`,
+  dispatch stops, and the cookies are cleared. The no-pre-consent guarantee
+  applies before the _first_ choice; after a withdrawal the honest description is
+  "measurement is denied and stopped", not "the tag was never there". The privacy
+  notice words it that way.
 
 Advertising signals are denied unconditionally and are never switched on:
 no Google Signals, no ad personalisation, no enhanced conversions, no
@@ -133,6 +152,20 @@ post-upload check in §7.
 Every event carries `origin_site: mariyasnaturals.in`, `mn_source: static_in`,
 `page_language`, `page_path` and a sanitized `page_location`.
 
+Every purchase CTA on the site reports as `outbound_product_click` with the
+product fields: product pages, catalogue cards, the living-gallery spotlights, the
+Ritual Finder result buttons (tagged at runtime by the same resolver, with the SKU
+joined from the catalogue) and the mobile offer tile. The care assistant's
+suggested listing reports as a product click with the catalogue id and the official
+name; its index carries no SKU, so `product_sku` is empty there — a documented
+limitation, not an unmeasured click.
+
+`mn_ref` is delivered as its own **event parameter**, not only inside
+`destination_url`. It is taken from the link, validated against the known pack
+reference format (`MN-XX-…`), and omitted when it does not match; `mn_source` is
+only ever emitted with the value `static_in`. So a click can be reported by
+product even before a session segment joins it to the store.
+
 Why the explicit outbound events: GA4 enhanced measurement **excludes** clicks to
 domains in the stream's cross-domain list, so a click from `.in` to
 `www.mariyasnaturals.com` is exactly the click Google will not count. The site
@@ -146,28 +179,66 @@ a visitor arrived with cannot leak. **A click is not a purchase**: no event here
 carries `transaction_id`, `value`, `currency` or an e-commerce payload, and the
 spec asserts their absence.
 
-## 6. Recommended stream settings (owner, in GA4)
+## 6. Enhanced measurement and stream settings (assessment, no change made)
 
-These are settings in the GA4 UI, not code. They are recommendations, not changes
-made here.
+The stream is shared with `www.mariyasnaturals.com`, so every switch in
+Admin → Data streams → Enhanced measurement changes the store's collection as
+well. **None of them was changed in this round**, and none may be changed from
+this repository. What follows is the assessment the owner asked for, with the
+`.com` impact stated, followed by the one recommendation that needs a decision.
 
-- **Enhanced measurement — turn “Outbound clicks” OFF.** The site already sends
-  `outbound_product_click`, `outbound_store_click` and `whatsapp_click`; leaving
-  the automatic `click` event on would double-count the same interaction under two
-  names. Cross-domain destinations are excluded automatically anyway, so the
-  automatic event would only fire for WhatsApp, email and social links.
-- **Enhanced measurement — turn “Form interactions” OFF.** The only form is the
-  care assistant's question box. Its values are never read by the site, and GA4
-  would not collect them either, but there is no reason to record a `form_start`
-  for a private question.
-- **Enhanced measurement — “Video engagement” is optional.** The hero film would
-  produce `video_start`/`video_progress`; harmless, but noise.
-- **Scrolls** and **page changes** can stay on; this is a multi-page site.
-- **Data retention**: set deliberately (14 months is the GA4 default). The notice
-  says "the period configured in the property", so whichever value is chosen stays
-  true.
-- **Google Signals / Ads personalisation**: leave off. The site denies the
-  advertising consent signals, so enabling them would produce empty audiences.
+### What fires automatically on the `.in` site today
+
+| Automatic event              | Where it would come from here                                                   | Overlap with the site's own events                                     |
+| ---------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `page_view`                  | Automatic page views are **off** (`send_page_view: false`); one is sent by hand | None — exactly one per page                                            |
+| `scroll` (90%)               | Long product, awards and certification pages                                    | None                                                                   |
+| `click` (outbound)           | WhatsApp links, `mailto:`, social links                                         | `whatsapp_click` also fires for WhatsApp — same interaction, two names |
+| `file_download`              | None on the static site (PDFs are not linked directly)                          | None                                                                   |
+| `form_start` / `form_submit` | The care-assistant question box only                                            | None; the site never reads the text                                    |
+| `video_*`                    | The hero film, if played                                                        | None                                                                   |
+
+**Clicks to `www.mariyasnaturals.com` are not counted by enhanced measurement** —
+GA4 suppresses outbound clicks to domains in the stream's cross-domain list. That
+is exactly why the site sends `outbound_product_click` and
+`outbound_store_click` itself. So the duplication risk is limited to WhatsApp,
+email and social links, where the automatic event is a different event name with
+no product data.
+
+### Recommendation
+
+**Keep enhanced measurement as it is and do not add any automatic event to the
+key events list.** Reasons:
+
+- The store depends on the same switches. Turning "Outbound clicks" off to tidy
+  the `.in` reports would remove the store's own outbound measurement — a shared
+  change with an impact outside this release, and one this brief forbids.
+- The overlap that remains is separable in reporting: WhatsApp interest is
+  `whatsapp_click` (with `page_language`, `page_path`); the automatic `click`
+  event carries no product or language parameter. Use the named events and
+  ignore `click` where they overlap.
+- Nothing here needs to change for the numbers in §8 to be computed correctly.
+
+If the owner later decides the overlap is not acceptable, the switch to flip is
+"Outbound clicks" in the shared stream, and it must be planned as a `.com`
+change too — an owner action, not a static-site action. The same applies to
+"Form interactions" (the care assistant's question box: the site never reads the
+text, and GA4 would not collect it, but a `form_start` for a private question has
+no value).
+
+### Retention
+
+GA4 standard properties default to **two months** for event data; longer periods
+(14 months, for example) are an option the owner may choose. The default was
+**not** changed in this round — this brief cannot change a shared property
+setting, and the notice states the default while noting that a longer period could
+be configured, so it stays true either way.
+
+### Advertising signals
+
+Leave Google Signals and Ads personalisation off. The site denies
+`ad_storage`, `ad_user_data` and `ad_personalization` unconditionally, so
+enabling them would produce empty audiences and contradict the notice.
 
 ## 7. Post-upload verification (owner, after the ZIP is deployed)
 
@@ -187,9 +258,12 @@ Local tests gate everything that can be gated offline. These steps prove deliver
    on `.com` (`hostname` becomes `www.mariyasnaturals.com`).
 5. **No consent → no collection**: in a private window, refuse the banner, browse,
    and confirm nothing appears in Realtime.
-6. **Withdrawal**: accept, then use "Cookie settings" → "No, thank you"; confirm
-   `_ga` disappears from the browser's cookies and later clicks do not appear in
-   Realtime.
+6. **Withdrawal**: accept, then use "Cookie settings" → "No, thank you". Confirm
+   `_ga`/`_ga_<container>` are gone from the browser's cookies, that later clicks
+   do not arrive as events in Realtime, and note what the tag does report: the
+   script stays loaded by design, so a consent-state update may still be visible
+   in DebugView. Record what you observe rather than assuming silence — the
+   privacy notice is worded for "denied and stopped", not "never contacted".
 7. **Search Console** (`sc-domain:mariyasnaturals.in`): submit
    `https://mariyasnaturals.in/sitemap-index.xml`, inspect `/en/`, `/ml/`,
    `/en/hair-oil/`, `/en/awards/`, `/en/certifications/`, `/en/privacy/` and one
@@ -220,22 +294,44 @@ ecommerce reports wherever they fit.
 
 ### Report definitions
 
-| Question                                            | Where                                                                                                                                                                          |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Organic sessions on `.in`                           | Reports → Acquisition → Traffic acquisition, filter `hostname = mariyasnaturals.in`, `Session default channel group = Organic Search`                                          |
-| New organic users                                   | same report, `New users` metric                                                                                                                                                |
-| Product views                                       | Explore: dimension `page_path`, metric `eventCount`, filter `eventName = product_view`                                                                                         |
-| Outbound purchasing clicks                          | filter `eventName = outbound_product_click`                                                                                                                                    |
-| Product click-through rate                          | product views ÷ outbound product clicks, by `page_path`                                                                                                                        |
-| Clicks by product                                   | dimension `Product SKU` (custom)                                                                                                                                               |
-| Clicks by language                                  | dimension `Page language` (custom)                                                                                                                                             |
-| Clicks by landing page                              | dimension `Landing page` (standard), filter `eventName = outbound_product_click`                                                                                               |
-| WhatsApp clicks                                     | filter `eventName = whatsapp_click`                                                                                                                                            |
-| Sessions that start on `.in` and continue on `.com` | Explore with a **session segment**: `hostname = mariyasnaturals.in` AND `eventName = outbound_product_click`; compare with sessions whose `hostname = www.mariyasnaturals.com` |
-| Purchases attributable to the `.in` journey         | see the caveat below                                                                                                                                                           |
-| Unique purchasing users                             | Users metric in the same exploration, after the purchase is seen                                                                                                               |
-| Ecommerce revenue                                   | Monetisation → Ecommerce purchases (must be sent by the store)                                                                                                                 |
-| Order conversion rate                               | conversions ÷ sessions in the same exploration                                                                                                                                 |
+| Question                                            | Where                                                                                                                                                                                  |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Organic sessions on `.in`                           | Reports → Acquisition → Traffic acquisition, filter `hostname = mariyasnaturals.in`, `Session default channel group = Organic Search`                                                  |
+| New organic users                                   | same report, `New users` metric                                                                                                                                                        |
+| Product views                                       | Explore: dimension `page_path`, metric `eventCount`, filter `eventName = product_view`                                                                                                 |
+| Outbound purchasing clicks                          | filter `eventName = outbound_product_click`                                                                                                                                            |
+| Outbound product click rate                         | **`outbound_product_click` ÷ eligible product views × 100**, per `page_path`. See the definition below — the denominator is not "all page views".                                      |
+| Clicks by product                                   | dimension `Product SKU` (custom)                                                                                                                                                       |
+| Clicks by language                                  | dimension `Page language` (custom)                                                                                                                                                     |
+| Clicks by landing page                              | dimension `Landing page` (standard), filter `eventName = outbound_product_click`                                                                                                       |
+| WhatsApp clicks                                     | filter `eventName = whatsapp_click`                                                                                                                                                    |
+| Sessions that start on `.in` and continue on `.com` | Explore with a **session segment**: `hostname = mariyasnaturals.in` AND `eventName = outbound_product_click`; compare with sessions whose `hostname = www.mariyasnaturals.com`         |
+| Purchases attributable to the `.in` journey         | see the caveat below                                                                                                                                                                   |
+| Unique purchasing users                             | `Total users` metric in the same exploration, segmented on the purchase event — one row per user, not per event                                                                        |
+| Ecommerce revenue                                   | Monetisation → Ecommerce purchases (must be sent by the store)                                                                                                                         |
+| Order conversion rate                               | `conversions ÷ sessions` when the question is session-scoped; for a **user-level** conversion rate use **unique users with a purchase ÷ unique eligible users** in the same date range |
+
+### How the outbound product click rate is defined
+
+`outbound_product_click` fires wherever a purchase CTA exists. `product_view`
+fires only on a product page. Dividing one total by the other mixes two
+populations, and on a launch week the home page can push the ratio above 100%.
+State the scope every time:
+
+| Click origin                                             | Numerator             | Denominator (same scope, same date range)    |
+| -------------------------------------------------------- | --------------------- | -------------------------------------------- |
+| The product page's own "View Current Price & Buy Online" | that page's clicks    | that page's `product_view` count             |
+| Home, catalogue, Ritual Finder, care-assistant links     | clicks from that path | `page_view` for that path (a click per view) |
+
+Rules that follow from this:
+
+- Never add clicks from mixed origins into one numerator and divide by
+  `product_view`.
+- Never divide a click count by a session count and call it a click-through
+  rate; sessions are not views of the page carrying the link.
+- A rate over 100% means the scope is wrong, not that visitors clicked twice.
+- The rate measures interest in the store, not purchases. It is not a
+  conversion rate and must not be reported as one.
 
 ### The caveat that must be stated in any report
 

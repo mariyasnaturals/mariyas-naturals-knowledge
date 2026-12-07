@@ -86,6 +86,19 @@ test('a build without a Measurement ID stays unmeasured', () => {
   assert.equal(resolveMeasurementId(' G-1X77JJDQ9E '), 'G-1X77JJDQ9E');
 });
 
+test('a tag-shaped string that is not the published property is refused', () => {
+  // A typo would otherwise create a second, empty property nobody watches.
+  for (const wrong of [
+    'G-ABC123',
+    'G-0000000000',
+    'G-1X77JJDQ9F',
+    'G-1X77JJDQ9',
+    'G-4X77JJDQ9E',
+  ]) {
+    assert.equal(resolveMeasurementId(wrong), '', `${wrong} must not measure`);
+  }
+});
+
 test('activation is an explicit, documented release decision', () => {
   assert.equal(typeof ACTIVATION.approved, 'boolean');
   assert.equal(ACTIVATION.approved, true);
@@ -117,6 +130,23 @@ test('the component loads gtag directly and never another container', () => {
     !/preventDefault\s*\(/.test(component),
     'the analytics click handler must never call preventDefault',
   );
+});
+
+test('nothing is stored before consent and nothing is replayed after it', () => {
+  const component = readFileSync('src/components/Analytics.astro', 'utf8');
+  const shipped = component.slice(component.indexOf('<script'));
+  // A pre-consent click is counted as dropped, and only a delivered event is
+  // kept in the page's own record — so a rejection leaves no behavioural trace.
+  assert.match(shipped, /state\.dropped \+= 1/);
+  assert.match(shipped, /if \(deliver\(name, payload\)\) state\.events\.push/);
+  // Granting always re-issues the consent state, including after a withdrawal.
+  assert.match(shipped, /'consent',\s*'update'/);
+  assert.match(shipped, /analytics_storage: 'granted'/);
+  assert.match(shipped, /analytics_storage: 'denied'/);
+  assert.match(shipped, /clearAnalyticsCookies\(\)/);
+  // One page_view per page, exactly once, from a single call site.
+  assert.equal(shipped.split("record('page_view'").length - 1, 1);
+  assert.match(shipped, /if \(state\.sentInitial\) return/);
 });
 
 test('the consent and privacy copy exist in all five languages', () => {
@@ -164,6 +194,75 @@ test('the consent and privacy copy exist in all five languages', () => {
       `${locale}: gives the WhatsApp number`,
     );
   }
+});
+
+test('the Malayalam consent wording is the owner’s, verbatim', () => {
+  const ml = consentCopy.ml;
+  assert.equal(ml.title, 'കുക്കികളും സ്വകാര്യതയും');
+  assert.equal(ml.accept, 'അനുവദിക്കുക');
+  assert.equal(ml.reject, 'വേണ്ട, നന്ദി');
+  assert.equal(ml.settings, 'കുക്കി ക്രമീകരണങ്ങൾ');
+  assert.equal(ml.privacy, 'സ്വകാര്യത');
+  assert.equal(ml.policyLink, 'സ്വകാര്യതാ നയം വായിക്കുക');
+  assert.match(ml.body, /Google Analytics/);
+  assert.match(ml.body, /WhatsApp/);
+  assert.match(ml.body, /അനുമതി/);
+  // The owner's sentence says the site can be used without consent; the banner
+  // must not contradict it by blocking or nagging.
+  assert.match(ml.body, /അനുമതി നൽകാതെയും/);
+});
+
+test('both choices are present and distinct in every language', () => {
+  for (const locale of LOCALES) {
+    const copy = consentCopy[locale];
+    assert.ok(copy.accept.length >= 3, `${locale}: accept label`);
+    assert.ok(copy.reject.length >= 3, `${locale}: reject label`);
+    assert.ok(copy.settings.length >= 3, `${locale}: settings label`);
+    assert.ok(copy.policyLink.length >= 3, `${locale}: privacy link label`);
+    assert.notEqual(copy.accept, copy.reject, `${locale}: distinct choices`);
+  }
+});
+
+test('the notice states the default retention, not the optional maximum', () => {
+  const markers = {
+    en: /two months/,
+    ml: /രണ്ട് മാസ/,
+    hi: /दो महीने/,
+    ta: /இரண்டு மாதங்கள்/,
+    kn: /ಎರಡು ತಿಂಗಳು/,
+  };
+  for (const locale of LOCALES) {
+    const text = privacyCopy[locale].sections
+      .flatMap((section) => [section.heading, ...section.paragraphs])
+      .join('\n');
+    assert.match(text, markers[locale], `${locale}: two-month default`);
+    // Fourteen months may appear, but only as an option the owner could set.
+    assert.match(
+      text,
+      /fourteen|14|പതിനാല്|चौदह|பதினான்கு|ಹದಿನಾಲ್ಕು/,
+      `${locale}: the option`,
+    );
+  }
+});
+
+test('the notice keeps the claims the release does not make', () => {
+  const en = [
+    privacyCopy.en.intro,
+    privacyCopy.en.contactBody,
+    ...privacyCopy.en.sections.flatMap((section) => [
+      section.heading,
+      ...section.paragraphs,
+    ]),
+  ].join('\n');
+  // No promise that nothing reaches Google, no legal-compliance claim, no
+  // native-speaker approval claim, and no extension of consent to the store.
+  assert.ok(!/never (reaches|sent to) Google/i.test(en));
+  assert.ok(!/GDPR[- ]compliant|fully compliant|legal advice/i.test(en));
+  assert.ok(!/native[- ]speaker|approved by a translator/i.test(en));
+  assert.match(en, /two months/);
+  assert.match(en, /store/i);
+  assert.match(en, /WhatsApp/);
+  assert.match(en, /withdraw/i);
 });
 
 test('the built output matches the configuration it was given', (t) => {

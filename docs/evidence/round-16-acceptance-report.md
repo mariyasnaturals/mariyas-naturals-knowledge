@@ -1,5 +1,14 @@
 # Round 16 — final integration and release readiness (MN-TRACK-002 + MN-RELEASE-001)
 
+> **Corrected in round 17 (MN-FINAL-001).** Two statements below describe the
+> round-16 implementation and are no longer true of the shipped code: events are
+> **not** queued and flushed after consent (they are discarded, and only the
+> current page is recorded on the first "Allow"), and re-granting after a
+> withdrawal now re-issues `consent update {analytics_storage: granted}` instead
+> of returning early. See `docs/evidence/round-17-final-corrections.md`.
+> The retention figure in §2 is also corrected: GA4 standard properties default
+> to **two months**, not 14.
+
 Branch `arena/26aa6fa4-mariyas-naturals-knowledge`, PR #8. **Nothing was merged,
 deployed or packaged.** No `.com`, DNS, Cloudflare, CloudPanel, WooCommerce,
 checkout, payment, Google Ads, Meta or GTM change was made, and no GTM container

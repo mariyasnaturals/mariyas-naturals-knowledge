@@ -588,6 +588,11 @@ export interface RitualProduct {
   /** Verified permalink. */
   href: string;
   storeProductId: number;
+  /**
+   * The store SKU, joined from the catalogue record, so a click from the finder
+   * is reported with the same `product_sku` as a click from a product page.
+   */
+  sku?: string;
   /** Which concerns this product is a sensible cosmetic fit for. */
   cares: string[];
   /** Local approved image, when we legitimately hold one. */
@@ -783,6 +788,13 @@ export const ritualProducts: readonly RitualProduct[] = ritualCandidates
       product.href,
       purchaseReference(product.storeProductId),
     ),
+    /*
+     * The catalogue id is `mn-<sku>` for every record in the manifest (asserted
+     * by `tests/attribution.test.mjs`). Deriving the SKU here keeps the full
+     * catalogue manifest — which still holds the 26 hidden listings — out of the
+     * Ritual Finder's client bundle; importing it would ship them to browsers.
+     */
+    sku: product.id.replace(/^mn-/, ''),
   }));
 
 /** Shown when the answers cannot support a real match. Never fabricated. */

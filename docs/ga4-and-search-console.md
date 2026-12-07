@@ -29,11 +29,14 @@ inventory, reporting configuration, verification steps and rollback — is
    `src/data/consent.ts` (both in five languages) and approve or correct them.
 2. Confirm the consent model: **no tag at all before a choice**, remembered in
    `localStorage`, withdrawable from the footer.
-3. Decide the GA4 data-retention period, then check the notice still matches
-   ("the period configured in the property").
-4. Turn off enhanced-measurement _Outbound clicks_ and _Form interactions_ in the
-   data stream, so the custom events are the single source for those interactions
-   (`docs/ga4-integration.md` §6).
+3. Note the property's data-retention setting (two months by default for new
+   standard properties; 14 months is an option). The notice states the default and
+   says a longer period could be configured, so it stays true either way — and the
+   setting is not changed by this release.
+4. Enhanced measurement: **no change recommended**. The stream is shared with the
+   store, GA4 already suppresses outbound clicks to cross-domain destinations, and
+   the only overlap (WhatsApp/email/social) is a different event name with no
+   product data (`docs/ga4-integration.md` §6).
 5. If any of this is not approved, set `ACTIVATION.approved = false` in
    `src/data/analytics-config.ts` and rebuild: no tag, no banner, no events.
 

@@ -24,6 +24,7 @@ import { whatsapp, whatsappLink } from '../src/data/site-contact.ts';
  */
 
 const OUTPUT = 'dist';
+const root = process.cwd();
 
 const walk = (dir) =>
   readdirSync(dir).flatMap((entry) => {
@@ -108,6 +109,26 @@ test('every routed record resolves to a tagged URL, and its canonical stays clea
     'MN-IN-200ML',
   );
   assert.equal(referenceForSlug('some-unlisted-slug'), 'MN-IN');
+});
+
+test('a catalogue id is its SKU, so derived product clicks carry a real one', () => {
+  // `src/data/ritual.ts` derives `sku` from the catalogue id instead of importing
+  // the catalogue manifest (which holds the 26 hidden listings) into the Ritual
+  // Finder's client bundle. This is the check that keeps that derivation honest.
+  const manifest = JSON.parse(
+    readFileSync(join(root, 'catalogue', 'media-manifest.json'), 'utf8'),
+  );
+  const records = Array.isArray(manifest) ? manifest : manifest.products;
+  assert.ok(records.length >= 80, `only ${records.length} catalogue records`);
+  for (const record of records) {
+    const sku = (record.sources ?? []).find((source) => source.sku)?.sku;
+    if (!sku) continue;
+    assert.equal(
+      sku,
+      String(record.productId).replace(/^mn-/, ''),
+      `${record.productId} does not match its SKU`,
+    );
+  }
 });
 
 test('the built pages tag every purchase CTA and no canonical URL', (t) => {
