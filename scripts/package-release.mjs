@@ -216,12 +216,17 @@ const payloadFiles = walk(payloadRoot)
   }))
   .sort((a, b) => a.path.localeCompare(b.path));
 
+// The digest covers the manifest file exactly as shipped, trailing newline
+// included — otherwise `sha256sum MANIFEST.sha256` would disagree with
+// RELEASE.json.
 const manifest = payloadFiles
   .map((file) => `${file.sha256}  ${file.path}`)
-  .join('\n');
-writeFileSync(join(stagingDir, 'MANIFEST.sha256'), `${manifest}\n`);
+  .join('\n')
+  .concat('\n');
+const manifestPath = join(stagingDir, 'MANIFEST.sha256');
+writeFileSync(manifestPath, manifest);
 
-const payloadDigest = createHash('sha256').update(manifest).digest('hex');
+const payloadDigest = sha256(manifestPath);
 const payloadBytes = payloadFiles.reduce(
   (total, file) => total + file.bytes,
   0,
